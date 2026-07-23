@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专注时光 - 猫咪陪伴</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            background: #FFF5E6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 柔和背景渐变 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at 20% 50%, rgba(255, 224, 181, 0.3) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(255, 183, 178, 0.2) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(255, 218, 185, 0.25) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 专注币显示 */
+        .coin-display {
+            position: absolute;
+            top: 24px;
+            left: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 248, 220, 0.85);
+            padding: 12px 22px;
+            border-radius: 50px;
+            box-shadow: 0 4px 16px rgba(255, 183, 77, 0.2);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 224, 130, 0.5);
+            z-index: 10;
+        }
+
+        .coin-icon {
+            font-size: 24px;
+        }
+
+        .coin-count {
+            font-size: 18px;
+            font-weight: 700;
+            color: #E65100;
+        }
+
+        /* 我的按钮 */
+        .profile-btn {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 10px 18px;
+            border-radius: 50px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 183, 77, 0.3);
+            z-index: 10;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .profile-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        .profile-avatar {
+            font-size: 20px;
+        }
+
+        .profile-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: #5C4033;
+        }
+
+        /* 当前任务显示 */
+        .current-task {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(255, 183, 77, 0.15);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 224, 181, 0.5);
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .current-task.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .task-icon {
+            font-size: 18px;
+        }
+
+        .task-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #5C4033;
+        }
+
+        .task-change {
+            font-size: 12px;
+            color: #8B7355;
+            margin-left: 4px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* 主容器 */
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 500px;
+            padding: 100px 20px 40px;
+            z-index: 1;
+        }
+
+        /* 猫咪图片区域 */
+        .cat-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        /* 光晕效果 */
+        .cat-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 224, 181, 0.6) 0%, rgba(255, 218, 185, 0.3) 40%, transparent 70%);
+            filter: blur(20px);
+            z-index: 0;
+            animation: glowPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+            50% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+        }
+
+        /* 猫咪图片框 */
+        .cat-frame {
+            position: relative;
+            width: 260px;
+            height: 260px;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: 
+                0 8px 32px rgba(255, 183, 77, 0.25),
+                0 2px 8px rgba(0, 0, 0, 0.08),
+                inset 0 0 0 4px rgba(255, 255, 255, 0.6);
+            z-index: 1;
+            border: 3px solid rgba(255, 224, 181, 0.8);
+        }
+
+        .cat-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* 倒计时数字 */
+        .timer-display {
+            position: relative;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            padding: 14px 36px;
+            border-radius: 24px;
+            box-shadow: 
+                0 4px 20px rgba(255, 183, 77, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            border: 2px solid rgba(255, 224, 181, 0.6);
+            margin-top: -20px;
+            margin-bottom: 16px;
+        }
+
+        .timer-text {
+            font-size: 48px;
+            font-weight: 800;
+            color: #5C4033;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 4px;
+            line-height: 1;
+        }
+
+        /* 时间设置区域 */
+        .time-settings {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            background: rgba(255, 255, 255, 0.6);
+            padding: 12px 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(8px);
+        }
+
+        .time-settings-label {
+            font-size: 14px;
+            color: #8B7355;
+            font-weight: 600;
+        }
+
+        .time-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .time-input {
+            width: 60px;
+            padding: 8px 10px;
+            border: 2px solid rgba(255, 183, 77, 0.4);
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #5C4033;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .time-input:focus {
+            border-color: #FFB347;
+            box-shadow: 0 0 0 3px rgba(255, 179, 71, 0.2);
+        }
+
+        .time-input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .time-unit {
+            font-size: 14px;
+            color: #8B7355;
+            font-weight: 600;
+        }
+
+        .time-presets {
+            display: flex;
+            gap: 8px;
+        }
+
+        .preset-btn {
+            padding: 6px 14px;
+            border: none;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #5C4033;
+            background: rgba(255, 224, 181, 0.6);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .preset-btn:hover:not(:disabled) {
+            background: rgba(255, 183, 77, 0.8);
+            transform: translateY(-1px);
+        }
+
+        .preset-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .preset-btn.active {
+            background: #FFB347;
+            color: #FFF;
+        }
+
+        /* 按钮组 */
+        .controls {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 14px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #5C4033;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            user-select: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.06);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:active {
+            transform: translateY(-1px) scale(1.02);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-start {
+            background: linear-gradient(145deg, #A8E6CF 0%, #7FD1B9 100%);
+        }
+        .btn-start:hover {
+            background: linear-gradient(145deg, #95E0C0 0%, #6BC4A6 100%);
+        }
+
+        .btn-pause {
+            background: linear-gradient(145deg, #FFD3B6 0%, #FFB88C 100%);
+        }
+        .btn-pause:hover {
+            background: linear-gradient(145deg, #FFC4A3 0%, #FFA06D 100%);
+        }
+
+        .btn-reset {
+            background: linear-gradient(145deg, #F8C8DC 0%, #F4A6C3 100%);
+        }
+        .btn-reset:hover {
+            background: linear-gradient(145deg, #F5B8D0 0%, #F08FB0 100%);
+        }
+
+        .btn-care {
+            background: linear-gradient(145deg, #FFB7B2 0%, #FF9E9E 100%);
+            color: #FFF;
+            margin-top: 4px;
+        }
+        .btn-care:hover {
+            background: linear-gradient(145deg, #FFA8A3 0%, #FF8E8E 100%);
+        }
+
+        .btn-icon {
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        /* 猫爪光标 */
+        button, a {
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cellipse cx='14' cy='18' rx='8' ry='7' fill='%23FFB7B2'/%3E%3Ccircle cx='8' cy='10' r='4' fill='%23FFB7B2'/%3E%3Ccircle cx='14' cy='7' r='4' fill='%23FFB7B2'/%3E%3Ccircle cx='20' cy='10' r='4' fill='%23FFB7B2'/%3E%3Cellipse cx='14' cy='18' rx='5' ry='4.5' fill='%23FF9E9E'/%3E%3C/svg%3E") 14 14, pointer;
+        }
+
+        /* 完成提示弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: #FFF9F0;
+            border-radius: 28px;
+            padding: 40px 36px 32px;
+            text-align: center;
+            box-shadow: 0 16px 48px rgba(255, 152, 0, 0.2);
+            border: 2px solid rgba(255, 224, 181, 0.6);
+            max-width: 340px;
+            width: 90%;
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.show .modal {
+            transform: scale(1);
+        }
+
+        .modal-emoji {
+            font-size: 56px;
+            margin-bottom: 16px;
+        }
+
+        .modal-title {
+            font-size: 22px;
+            font-weight: 800;
+            color: #5C4033;
+            margin-bottom: 8px;
+        }
+
+        .modal-desc {
+            font-size: 15px;
+            color: #8B7355;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .modal-task-info {
+            background: rgba(255, 224, 181, 0.3);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+        }
+
+        .modal-task-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #5C4033;
+        }
+
+        .modal-task-duration {
+            font-size: 13px;
+            color: #8B7355;
+            margin-top: 4px;
+        }
+
+        .modal-btn {
+            padding: 12px 40px;
+            background: linear-gradient(145deg, #FFB7B2 0%, #FF9E9E 100%);
+            color: #FFF;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(255, 158, 158, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 158, 158, 0.4);
+        }
+
+        /* 响应式 */
+        @media (max-width: 480px) {
+            .cat-frame {
+                width: 220px;
+                height: 220px;
+            }
+
+            .cat-glow {
+                width: 280px;
+                height: 280px;
+            }
+
+            .timer-text {
+                font-size: 40px;
+            }
+
+            .timer-display {
+                padding: 12px 28px;
+            }
+
+            .time-settings {
+                flex-direction: column;
+                gap: 10px;
+                padding: 14px 16px;
+            }
+
+            .time-presets {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .btn {
+                padding: 12px 24px;
+                font-size: 15px;
+            }
+
+            .controls {
+                gap: 10px;
+            }
+
+            .coin-display {
+                top: 16px;
+                left: 16px;
+                padding: 10px 18px;
+            }
+
+            .profile-btn {
+                top: 16px;
+                right: 16px;
+                padding: 8px 14px;
+            }
+
+            .profile-text {
+                display: none;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .cat-frame {
+                width: 190px;
+                height: 190px;
+            }
+
+            .cat-glow {
+                width: 240px;
+                height: 240px;
+            }
+
+            .timer-text {
+                font-size: 34px;
+            }
+
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 专注币 -->
+    <div class="coin-display">
+        <span class="coin-icon">⭐</span>
+        <span class="coin-count" id="coinCount">0</span>
+    </div>
+
+    <!-- 我的按钮 -->
+    <a href="profile.html" class="profile-btn">
+        <span class="profile-avatar" id="profileAvatar">🐾</span>
+        <span class="profile-text">我的</span>
+    </a>
+
+    <!-- 当前任务显示 -->
+    <div class="current-task" id="currentTask">
+        <span class="task-icon" id="taskIcon">📖</span>
+        <span class="task-name" id="taskName">背单词</span>
+        <span class="task-change" onclick="changeTask()">切换</span>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 猫咪图片 -->
+        <div class="cat-wrapper">
+            <div class="cat-glow"></div>
+            <div class="cat-frame">
+                <img src="cat.jpg" alt="可爱小猫" />
+            </div>
+        </div>
+
+        <!-- 倒计时数字 -->
+        <div class="timer-display">
+            <span class="timer-text" id="timerText">25:00</span>
+        </div>
+
+        <!-- 时间设置 -->
+        <div class="time-settings">
+            <span class="time-settings-label">专注时长</span>
+            <div class="time-input-wrapper">
+                <input type="number" class="time-input" id="timeInput" min="1" max="120" value="25">
+                <span class="time-unit">分钟</span>
+            </div>
+            <div class="time-presets">
+                <button class="preset-btn" data-min="15">15分</button>
+                <button class="preset-btn active" data-min="25">25分</button>
+                <button class="preset-btn" data-min="45">45分</button>
+                <button class="preset-btn" data-min="60">60分</button>
+            </div>
+        </div>
+
+        <!-- 按钮 -->
+        <div class="controls">
+            <button class="btn btn-start" id="btnStart">
+                <span class="btn-icon">🌱</span>
+                <span>开始</span>
+            </button>
+            <button class="btn btn-pause" id="btnPause">
+                <span class="btn-icon">🌙</span>
+                <span>暂停</span>
+            </button>
+            <button class="btn btn-reset" id="btnReset">
+                <span class="btn-icon">✨</span>
+                <span>重置</span>
+            </button>
+            <button class="btn btn-care" id="btnCare">
+                <span class="btn-icon">🐾</span>
+                <span>去照顾它</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 完成弹窗 -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-emoji">🎉</div>
+            <div class="modal-title">时间到啦！</div>
+            <div class="modal-task-info" id="modalTaskInfo">
+                <div class="modal-task-name" id="modalTaskName">📖 背单词</div>
+                <div class="modal-task-duration" id="modalTaskDuration">专注时长：25分钟</div>
+            </div>
+            <div class="modal-desc" id="modalDesc">太棒了！专注任务完成<br>获得 10 专注币 ⭐</div>
+            <button class="modal-btn" id="modalBtn">去看看它 🐾</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== LocalStorage Keys ==========
+        const KEYS = {
+            coins: 'focusCoins',
+            tasks: 'focusTasks',
+            taskDuration: 'taskDuration',
+            currentTask: 'currentTask',
+            focusRecords: 'focusRecords',
+            user: 'focusUser',
+            petName: 'petName',
+            soundEnabled: 'soundEnabled'
+        };
+
+        // ========== 默认任务 ==========
+        const DEFAULT_TASKS = [
+            { id: 'word', name: '背单词', icon: '📖' },
+            { id: 'english', name: '学英语', icon: '📚' },
+            { id: 'code', name: '编程', icon: '💻' },
+            { id: 'paper', name: '写论文', icon: '📝' },
+            { id: 'design', name: '学设计', icon: '🎨' }
+        ];
+
+        // ========== 专注币 ==========
+        const INITIAL_COINS = 50; // 初始星星数量
+        const COINS_PER_MINUTES = 30; // 每30分钟获得1个星星
+
+        function getCoins() {
+            const v = localStorage.getItem(KEYS.coins);
+            if (v === null) {
+                // 首次访问，初始化为50个星星
+                localStorage.setItem(KEYS.coins, String(INITIAL_COINS));
+                return INITIAL_COINS;
+            }
+            return parseInt(v, 10);
+        }
+
+        function addCoins(n) {
+            const total = getCoins() + n;
+            localStorage.setItem(KEYS.coins, String(total));
+            updateCoinDisplay();
+            return total;
+        }
+
+        function updateCoinDisplay() {
+            document.getElementById('coinCount').textContent = getCoins();
+        }
+
+        // ========== 用户数据 ==========
+        function getUser() {
+            const data = localStorage.getItem(KEYS.user);
+            return data ? JSON.parse(data) : { nickname: '专注者', avatar: '🐾', totalFocusSeconds: 0 };
+        }
+
+        function updateUser(user) {
+            localStorage.setItem(KEYS.user, JSON.stringify(user));
+        }
+
+        function updateProfileDisplay() {
+            const user = getUser();
+            document.getElementById('profileAvatar').textContent = user.avatar || '🐾';
+        }
+
+        // ========== 任务数据 ==========
+        function getTasks() {
+            const data = localStorage.getItem(KEYS.tasks);
+            if (data) return JSON.parse(data);
+            // 初始化默认任务
+            localStorage.setItem(KEYS.tasks, JSON.stringify(DEFAULT_TASKS));
+            return DEFAULT_TASKS;
+        }
+
+        function getTaskDuration() {
+            const data = localStorage.getItem(KEYS.taskDuration);
+            return data ? JSON.parse(data) : {};
+        }
+
+        function updateTaskDuration(taskId, seconds) {
+            const duration = getTaskDuration();
+            duration[taskId] = (duration[taskId] || 0) + seconds;
+            localStorage.setItem(KEYS.taskDuration, JSON.stringify(duration));
+        }
+
+        function getCurrentTask() {
+            const data = localStorage.getItem(KEYS.currentTask);
+            if (data) return JSON.parse(data);
+            // 默认选择第一个任务
+            const tasks = getTasks();
+            const defaultTask = tasks[0];
+            localStorage.setItem(KEYS.currentTask, JSON.stringify(defaultTask));
+            return defaultTask;
+        }
+
+        function setCurrentTask(task) {
+            localStorage.setItem(KEYS.currentTask, JSON.stringify(task));
+            updateCurrentTaskDisplay();
+        }
+
+        function updateCurrentTaskDisplay() {
+            const task = getCurrentTask();
+            if (task) {
+                document.getElementById('taskIcon').textContent = task.icon;
+                document.getElementById('taskName').textContent = task.name;
+                document.getElementById('currentTask').classList.add('show');
+            }
+        }
+
+        function changeTask() {
+            pause();
+            window.location.href = 'tasks.html';
+        }
+
+        // ========== 专注记录 ==========
+        function saveFocusRecord(taskId, taskName, durationSeconds) {
+            const records = getFocusRecords();
+            const today = new Date().toISOString().split('T')[0];
+            records.push({
+                task: taskName,
+                taskId: taskId,
+                duration: durationSeconds,
+                date: today,
+                timestamp: Date.now()
+            });
+            localStorage.setItem(KEYS.focusRecords, JSON.stringify(records));
+
+            // 更新任务总时长
+            updateTaskDuration(taskId, durationSeconds);
+
+            // 更新用户总专注时长
+            const user = getUser();
+            user.totalFocusSeconds = (user.totalFocusSeconds || 0) + durationSeconds;
+            updateUser(user);
+        }
+
+        function getFocusRecords() {
+            const data = localStorage.getItem(KEYS.focusRecords);
+            return data ? JSON.parse(data) : [];
+        }
+
+        // ========== 计时器 ==========
+        const DEFAULT_MINUTES = 25;
+        let customMinutes = DEFAULT_MINUTES;
+        let remaining = customMinutes * 60;
+        let running = false;
+        let interval = null;
+        let completed = false;
+        let currentTaskDuration = 0; // 本次专注时长（秒）
+
+        const timerText = document.getElementById('timerText');
+        const timeInput = document.getElementById('timeInput');
+        const btnStart = document.getElementById('btnStart');
+        const btnPause = document.getElementById('btnPause');
+        const btnReset = document.getElementById('btnReset');
+        const btnCare = document.getElementById('btnCare');
+        const modal = document.getElementById('modal');
+        const modalDesc = document.getElementById('modalDesc');
+        const modalBtn = document.getElementById('modalBtn');
+        const modalTaskName = document.getElementById('modalTaskName');
+        const modalTaskDuration = document.getElementById('modalTaskDuration');
+        const presetBtns = document.querySelectorAll('.preset-btn');
+
+        function fmt(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        }
+
+        function render() {
+            timerText.textContent = fmt(remaining);
+        }
+
+        function setTime(minutes) {
+            if (running) return;
+            customMinutes = parseInt(minutes);
+            remaining = customMinutes * 60;
+            timeInput.value = customMinutes;
+            render();
+            updatePresetButtons();
+        }
+
+        function updatePresetButtons() {
+            presetBtns.forEach(btn => {
+                btn.classList.toggle('active', parseInt(btn.dataset.min) === customMinutes);
+            });
+        }
+
+        function tick() {
+            if (remaining <= 0) {
+                finish();
+                return;
+            }
+            remaining--;
+            currentTaskDuration++;
+            render();
+        }
+
+        function start() {
+            // 检查是否有选中的任务
+            const task = getCurrentTask();
+            if (!task) {
+                // 没有任务，跳转到任务选择页
+                window.location.href = 'tasks.html';
+                return;
+            }
+
+            if (running) return;
+            running = true;
+            completed = false;
+            currentTaskDuration = 0;
+            // 禁用时间设置
+            timeInput.disabled = true;
+            presetBtns.forEach(btn => btn.disabled = true);
+            interval = setInterval(tick, 1000);
+        }
+
+        function pause() {
+            if (!running) return;
+            running = false;
+            clearInterval(interval);
+            interval = null;
+        }
+
+        function reset() {
+            pause();
+            remaining = customMinutes * 60;
+            completed = false;
+            currentTaskDuration = 0;
+            // 启用时间设置
+            timeInput.disabled = false;
+            presetBtns.forEach(btn => btn.disabled = false);
+            render();
+        }
+
+        function finish() {
+            pause();
+            if (completed) return;
+            completed = true;
+            // 启用时间设置
+            timeInput.disabled = false;
+            presetBtns.forEach(btn => btn.disabled = false);
+
+            const task = getCurrentTask();
+            const actualDuration = currentTaskDuration > 0 ? currentTaskDuration : customMinutes * 60;
+            const durationMinutes = Math.round(actualDuration / 60);
+
+            // 保存专注记录
+            if (task) {
+                saveFocusRecord(task.id, task.name, actualDuration);
+                modalTaskName.textContent = `${task.icon} ${task.name}`;
+            } else {
+                modalTaskName.textContent = '专注时光';
+            }
+            modalTaskDuration.textContent = `专注时长：${durationMinutes}分钟`;
+
+            // 计算获得的星星（每30分钟获得1个星星）
+            const earnedCoins = Math.floor(durationMinutes / COINS_PER_MINUTES);
+            if (earnedCoins > 0) {
+                const total = addCoins(earnedCoins);
+                modalDesc.innerHTML = `太棒了！专注任务完成<br>获得 ${earnedCoins} 个星星 ⭐，当前共 ${total} 个`;
+            } else {
+                modalDesc.innerHTML = `太棒了！专注任务完成<br>再专注 ${COINS_PER_MINUTES - durationMinutes} 分钟可获得星星 ⭐`;
+            }
+
+            modal.classList.add('show');
+        }
+
+        // ========== 事件 ==========
+        btnStart.addEventListener('click', start);
+        btnPause.addEventListener('click', pause);
+        btnReset.addEventListener('click', reset);
+
+        // 时间输入
+        timeInput.addEventListener('change', () => {
+            let val = parseInt(timeInput.value);
+            if (isNaN(val) || val < 1) val = 1;
+            if (val > 120) val = 120;
+            setTime(val);
+        });
+
+        // 预设按钮
+        presetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                setTime(btn.dataset.min);
+            });
+        });
+
+        modalBtn.addEventListener('click', () => {
+            modal.classList.remove('show');
+            window.location.href = 'pet.html';
+        });
+
+        btnCare.addEventListener('click', () => {
+            window.location.href = 'pet.html';
+        });
+
+        // 点击遮罩关闭弹窗
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.remove('show');
+        });
+
+        // ========== 初始化 ==========
+        function init() {
+            updateCoinDisplay();
+            updateProfileDisplay();
+            updateCurrentTaskDisplay();
+
+            // 检查URL参数，看是否从任务选择页返回
+            const urlParams = new URLSearchParams(window.location.search);
+            const autoStart = urlParams.get('autostart');
+
+            if (autoStart === 'true') {
+                // 从任务选择页返回，自动开始计时
+                // 清除URL参数
+                window.history.replaceState({}, document.title, window.location.pathname);
+                // 延迟一点开始，让页面渲染完成
+                setTimeout(() => {
+                    start();
+                }, 300);
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

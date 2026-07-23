@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的 - 再陪它一会儿</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #FFF5E6 0%, #FFE8D6 100%);
+            padding-bottom: 30px;
+        }
+
+        /* 头部 */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .back-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #5C4033;
+        }
+
+        .placeholder { width: 40px; }
+
+        /* 用户信息区 */
+        .user-section {
+            padding: 30px 20px;
+            text-align: center;
+            background: linear-gradient(180deg, rgba(255,255,255,0.6) 0%, transparent 100%);
+        }
+
+        .avatar-wrapper {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 16px;
+        }
+
+        .avatar {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #FFD3B6, #FFB88C);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 45px;
+            box-shadow: 0 4px 16px rgba(255, 183, 77, 0.3);
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .avatar:hover { transform: scale(1.05); }
+
+        .avatar-badge {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 28px;
+            height: 28px;
+            background: #FFB347;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            border: 3px solid #FFF;
+        }
+
+        .username {
+            font-size: 20px;
+            font-weight: 700;
+            color: #5C4033;
+            margin-bottom: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .username::after {
+            content: '✏️';
+            font-size: 14px;
+            opacity: 0.6;
+        }
+
+        .total-focus {
+            font-size: 14px;
+            color: #8B7355;
+            margin-top: 8px;
+        }
+
+        .total-focus span {
+            font-size: 24px;
+            font-weight: 800;
+            color: #E65100;
+        }
+
+        /* 今日专注卡片 */
+        .today-card {
+            margin: 0 20px 24px;
+            padding: 20px;
+            background: linear-gradient(145deg, #FFF8E7, #FFE4C4);
+            border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(255, 183, 77, 0.15);
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .today-card:hover { transform: translateY(-2px); }
+
+        .today-label {
+            font-size: 13px;
+            color: #8B7355;
+            margin-bottom: 8px;
+        }
+
+        .today-time {
+            font-size: 32px;
+            font-weight: 800;
+            color: #5C4033;
+        }
+
+        .today-time span {
+            font-size: 16px;
+            font-weight: 600;
+            color: #8B7355;
+        }
+
+        .today-arrow {
+            float: right;
+            font-size: 24px;
+            color: #FFB347;
+            margin-top: -40px;
+        }
+
+        /* 菜单列表 */
+        .menu-section {
+            padding: 0 20px;
+        }
+
+        .menu-title {
+            font-size: 13px;
+            color: #B8A090;
+            margin-bottom: 12px;
+            padding-left: 8px;
+        }
+
+        .menu-list {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 18px;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .menu-item:last-child { border-bottom: none; }
+        .menu-item:hover { background: rgba(255, 248, 220, 0.5); }
+
+        .menu-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .menu-icon.pet { background: #FFE4C4; }
+        .menu-icon.sound { background: #E8F5E9; }
+        .menu-icon.about { background: #E3F2FD; }
+        .menu-icon.clear { background: #FFEBEE; }
+
+        .menu-text {
+            flex: 1;
+            font-size: 15px;
+            font-weight: 600;
+            color: #5C4033;
+        }
+
+        .menu-value {
+            font-size: 14px;
+            color: #8B7355;
+        }
+
+        .menu-arrow {
+            font-size: 18px;
+            color: #B8A090;
+        }
+
+        /* 开关 */
+        .switch {
+            width: 48px;
+            height: 26px;
+            background: #E0E0E0;
+            border-radius: 13px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .switch.on { background: #A8E6CF; }
+
+        .switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .switch.on::after { transform: translateX(22px); }
+
+        /* 弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: #FFF;
+            border-radius: 24px;
+            padding: 28px;
+            width: 100%;
+            max-width: 340px;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.show .modal { transform: scale(1); }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #5C4033;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #FFE4C4;
+            border-radius: 14px;
+            font-size: 16px;
+            outline: none;
+            margin-bottom: 16px;
+        }
+
+        .modal-input:focus { border-color: #FFB347; }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .modal-btn-cancel { background: #F0E0D0; color: #5C4033; }
+        .modal-btn-confirm { background: linear-gradient(145deg, #FFB347, #FF9500); color: white; }
+        .modal-btn-danger { background: #FF6B6B; color: white; }
+
+        /* 关于内容 */
+        .about-content {
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        .about-content h4 {
+            font-size: 20px;
+            color: #5C4033;
+            margin-bottom: 12px;
+        }
+
+        .about-content p {
+            font-size: 14px;
+            color: #8B7355;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="back-btn" onclick="history.back()">←</button>
+        <div class="header-title">我的</div>
+        <div class="placeholder"></div>
+    </div>
+
+    <!-- 用户信息 -->
+    <div class="user-section">
+        <div class="avatar-wrapper">
+            <div class="avatar" id="avatar">🐾</div>
+            <div class="avatar-badge">+</div>
+        </div>
+        <div class="username" id="username">专注者</div>
+        <div class="total-focus">
+            累计专注 <span id="totalTime">0</span> 小时
+        </div>
+    </div>
+
+    <!-- 今日专注 -->
+    <div class="today-card" id="todayCard">
+        <div class="today-label">今日专注</div>
+        <div class="today-time" id="todayTime">0<span>分钟</span></div>
+        <div class="today-arrow">›</div>
+    </div>
+
+    <!-- 设置菜单 -->
+    <div class="menu-section">
+        <div class="menu-title">设置</div>
+        <div class="menu-list">
+            <div class="menu-item" id="petSetting">
+                <div class="menu-icon pet">🐱</div>
+                <div class="menu-text">宠物名字</div>
+                <div class="menu-value" id="petNameValue">团团</div>
+                <div class="menu-arrow">›</div>
+            </div>
+            <div class="menu-item">
+                <div class="menu-icon sound">🔔</div>
+                <div class="menu-text">提示音效</div>
+                <div class="switch on" id="soundSwitch"></div>
+            </div>
+            <div class="menu-item" id="aboutBtn">
+                <div class="menu-icon about">ℹ️</div>
+                <div class="menu-text">关于我们</div>
+                <div class="menu-arrow">›</div>
+            </div>
+            <div class="menu-item" id="clearBtn">
+                <div class="menu-icon clear">🗑️</div>
+                <div class="menu-text">清除数据</div>
+                <div class="menu-arrow">›</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改昵称弹窗 -->
+    <div class="modal-overlay" id="nameModal">
+        <div class="modal">
+            <h3 class="modal-title">修改昵称</h3>
+            <input type="text" class="modal-input" id="nameInput" placeholder="输入昵称" maxlength="10">
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" id="cancelName">取消</button>
+                <button class="modal-btn modal-btn-confirm" id="confirmName">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改宠物名字弹窗 -->
+    <div class="modal-overlay" id="petModal">
+        <div class="modal">
+            <h3 class="modal-title">修改宠物名字</h3>
+            <input type="text" class="modal-input" id="petInput" placeholder="输入宠物名字" maxlength="8">
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" id="cancelPet">取消</button>
+                <button class="modal-btn modal-btn-confirm" id="confirmPet">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 关于弹窗 -->
+    <div class="modal-overlay" id="aboutModal">
+        <div class="modal">
+            <div class="about-content">
+                <h4>🐱 再陪它一会儿</h4>
+                <p>一款温馨的专注计时 + 宠物养成应用<br><br>
+                在专注的时光里，有一只小猫陪伴着你<br>
+                完成专注任务，赚取金币照顾它<br><br>
+                让专注变得更有趣，让陪伴更有温度</p>
+            </div>
+            <div class="modal-buttons" style="margin-top: 20px;">
+                <button class="modal-btn modal-btn-confirm" onclick="document.getElementById('aboutModal').classList.remove('show')">知道了</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 清除数据确认弹窗 -->
+    <div class="modal-overlay" id="clearModal">
+        <div class="modal">
+            <h3 class="modal-title">确定要清除所有数据吗？</h3>
+            <p style="text-align: center; color: #8B7355; font-size: 14px; margin-bottom: 20px;">此操作不可恢复，所有专注记录将被清空</p>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" id="cancelClear">取消</button>
+                <button class="modal-btn modal-btn-danger" id="confirmClear">确定清除</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 存储键
+        const KEYS = {
+            user: 'focusUser',
+            petName: 'petName',
+            soundEnabled: 'soundEnabled',
+            focusRecords: 'focusRecords',
+            focusCoins: 'focusCoins'
+        };
+
+        // 默认数据
+        const DEFAULT_USER = { nickname: '专注者', avatar: '🐾', totalFocusSeconds: 0 };
+
+        // 获取数据
+        function getUser() {
+            return JSON.parse(localStorage.getItem(KEYS.user)) || DEFAULT_USER;
+        }
+
+        function saveUser(user) {
+            localStorage.setItem(KEYS.user, JSON.stringify(user));
+        }
+
+        function getPetName() {
+            return localStorage.getItem(KEYS.petName) || '团团';
+        }
+
+        function getSoundEnabled() {
+            const v = localStorage.getItem(KEYS.soundEnabled);
+            return v === null ? true : v === 'true';
+        }
+
+        // 计算今日专注时长
+        function getTodayFocusTime() {
+            const records = JSON.parse(localStorage.getItem(KEYS.focusRecords) || '[]');
+            const today = new Date().toDateString();
+            const todayRecords = records.filter(r => new Date(r.date).toDateString() === today);
+            return todayRecords.reduce((sum, r) => sum + r.duration, 0);
+        }
+
+        // 计算累计专注时长
+        function getTotalFocusTime() {
+            const user = getUser();
+            return user.totalFocusSeconds || 0;
+        }
+
+        // 格式化时间
+        function formatTime(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const mins = Math.floor((seconds % 3600) / 60);
+            if (hours > 0) return { value: hours + (mins / 60).toFixed(1).replace('.0', ''), unit: '小时' };
+            return { value: mins, unit: '分钟' };
+        }
+
+        // 更新显示
+        function updateDisplay() {
+            const user = getUser();
+            document.getElementById('username').textContent = user.nickname;
+            document.getElementById('avatar').textContent = user.avatar;
+            document.getElementById('petNameValue').textContent = getPetName();
+
+            const total = getTotalFocusTime();
+            document.getElementById('totalTime').textContent = (total / 3600).toFixed(1);
+
+            const today = getTodayFocusTime();
+            const todayFormatted = formatTime(today);
+            document.getElementById('todayTime').innerHTML = `${todayFormatted.value}<span>${todayFormatted.unit}</span>`;
+
+            // 音效开关
+            const soundSwitch = document.getElementById('soundSwitch');
+            if (getSoundEnabled()) soundSwitch.classList.add('on');
+            else soundSwitch.classList.remove('on');
+        }
+
+        // 修改昵称
+        document.getElementById('username').addEventListener('click', () => {
+            const user = getUser();
+            document.getElementById('nameInput').value = user.nickname;
+            document.getElementById('nameModal').classList.add('show');
+        });
+
+        document.getElementById('cancelName').addEventListener('click', () => {
+            document.getElementById('nameModal').classList.remove('show');
+        });
+
+        document.getElementById('confirmName').addEventListener('click', () => {
+            const name = document.getElementById('nameInput').value.trim();
+            if (name) {
+                const user = getUser();
+                user.nickname = name;
+                saveUser(user);
+                updateDisplay();
+            }
+            document.getElementById('nameModal').classList.remove('show');
+        });
+
+        // 修改宠物名字
+        document.getElementById('petSetting').addEventListener('click', () => {
+            document.getElementById('petInput').value = getPetName();
+            document.getElementById('petModal').classList.add('show');
+        });
+
+        document.getElementById('cancelPet').addEventListener('click', () => {
+            document.getElementById('petModal').classList.remove('show');
+        });
+
+        document.getElementById('confirmPet').addEventListener('click', () => {
+            const name = document.getElementById('petInput').value.trim();
+            if (name) {
+                localStorage.setItem(KEYS.petName, name);
+                updateDisplay();
+            }
+            document.getElementById('petModal').classList.remove('show');
+        });
+
+        // 音效开关
+        document.getElementById('soundSwitch').addEventListener('click', function() {
+            const enabled = !this.classList.contains('on');
+            this.classList.toggle('on');
+            localStorage.setItem(KEYS.soundEnabled, enabled);
+        });
+
+        // 关于
+        document.getElementById('aboutBtn').addEventListener('click', () => {
+            document.getElementById('aboutModal').classList.add('show');
+        });
+
+        // 清除数据
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            document.getElementById('clearModal').classList.add('show');
+        });
+
+        document.getElementById('cancelClear').addEventListener('click', () => {
+            document.getElementById('clearModal').classList.remove('show');
+        });
+
+        document.getElementById('confirmClear').addEventListener('click', () => {
+            localStorage.clear();
+            location.reload();
+        });
+
+        // 跳转到数据分析
+        document.getElementById('todayCard').addEventListener('click', () => {
+            window.location.href = 'analysis.html';
+        });
+
+        // 点击遮罩关闭弹窗
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) modal.classList.remove('show');
+            });
+        });
+
+        // 初始化
+        updateDisplay();
+    </script>
+</body>
+</html>

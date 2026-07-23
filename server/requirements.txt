@@ -1,0 +1,5 @@
+flask
+pymysql
+pyjwt
+flask-cors
+bcrypt

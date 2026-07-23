@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宠物养成 - 团团的小窝</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            background: #FFF5E6;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* 猫爪光标 */
+        body, button, .pet-area {
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cellipse cx='14' cy='18' rx='8' ry='7' fill='%23FFB7B2'/%3E%3Ccircle cx='8' cy='10' r='4' fill='%23FFB7B2'/%3E%3Ccircle cx='14' cy='7' r='4' fill='%23FFB7B2'/%3E%3Ccircle cx='20' cy='10' r='4' fill='%23FFB7B2'/%3E%3Cellipse cx='14' cy='18' rx='5' ry='4.5' fill='%23FF9E9E'/%3E%3C/svg%3E") 14 14, pointer;
+        }
+
+        /* ===== 顶部栏 ===== */
+        .header {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 16px;
+            background: rgba(255, 248, 240, 0.95);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            z-index: 100;
+        }
+
+        .stats-panel {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255,255,255,0.9);
+            padding: 5px 10px;
+            border-radius: 16px;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+        }
+
+        .stat-icon { font-size: 14px; }
+
+        .stat-bar {
+            width: 42px;
+            height: 7px;
+            background: #F0E0D0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .stat-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.4s ease;
+        }
+
+        .stat-fill.feed { background: linear-gradient(90deg, #FFB347, #FF9500); }
+        .stat-fill.clean { background: linear-gradient(90deg, #87CEEB, #5DADE2); }
+        .stat-fill.play { background: linear-gradient(90deg, #F8C8DC, #FF91A4); }
+
+        .stat-value {
+            font-size: 11px;
+            font-weight: 700;
+            color: #5C4033;
+            min-width: 28px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .coin-display {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255,248,220,0.95);
+            padding: 6px 14px;
+            border-radius: 50px;
+            box-shadow: 0 1px 8px rgba(255,183,77,0.2);
+            border: 1.5px solid rgba(255,224,130,0.5);
+        }
+
+        .coin-icon { font-size: 16px; }
+        .coin-count { font-size: 14px; font-weight: 700; color: #E65100; }
+
+        .btn-back {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 14px;
+            background: linear-gradient(145deg, #FFD3B6, #FFB88C);
+            color: #5C4033;
+            border: none;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-back:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(255,183,77,0.3);
+        }
+
+        /* ===== 温馨房间场景 ===== */
+        .room-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            height: 100vh;
+            margin: 0 auto;
+            padding-top: 60px;
+            padding-bottom: 110px;
+            overflow: hidden;
+        }
+
+        .room {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* 墙壁 - 温暖米黄色 */
+        .wall {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 60%;
+            background: linear-gradient(180deg, #FFF8E7 0%, #FFEED4 100%);
+        }
+
+        .wall::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent, transparent 100px,
+                rgba(255,220,180,0.1) 100px, rgba(255,220,180,0.1) 101px
+            );
+            pointer-events: none;
+        }
+
+        /* 踢脚线 */
+        .baseboard {
+            position: absolute;
+            top: 60%; left: 0; right: 0;
+            height: 10px;
+            background: linear-gradient(180deg, #C9A87C 0%, #B8986C 100%);
+            z-index: 2;
+        }
+
+        /* 地板 - 温暖木地板 */
+        .floor {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 40%;
+            background: linear-gradient(180deg, #E8D4BC 0%, #D4C0A8 100%);
+        }
+
+        .floor::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    transparent, transparent 80px,
+                    rgba(160,130,100,0.1) 80px, rgba(160,130,100,0.1) 82px
+                );
+        }
+
+        /* 阳光光束 */
+        .sunlight {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 60%;
+            height: 75%;
+            background: linear-gradient(135deg, 
+                rgba(255, 240, 200, 0.35) 0%, 
+                rgba(255, 230, 180, 0.15) 30%,
+                transparent 70%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* ===== 大窗户 ===== */
+        .window {
+            position: absolute;
+            top: 6%;
+            right: 5%;
+            width: 150px;
+            height: 190px;
+            z-index: 3;
+        }
+
+        .window-frame {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border: 8px solid #E8C4A0;
+            border-radius: 4px;
+            background: linear-gradient(180deg, #E8F4FC 0%, #D0E8F8 40%, #B8D8E8 70%, #A0C8D8 100%);
+            overflow: hidden;
+            box-shadow: 
+                inset 0 0 20px rgba(255,255,255,0.5),
+                0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .window-frame::before {
+            content: '';
+            position: absolute;
+            top: 0; bottom: 0;
+            left: 50%;
+            width: 6px;
+            background: #E8C4A0;
+            transform: translateX(-50%);
+        }
+
+        .window-frame::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0; right: 0;
+            height: 6px;
+            background: #E8C4A0;
+            transform: translateY(-50%);
+        }
+
+        .cloud {
+            position: absolute;
+            background: rgba(255,255,255,0.9);
+            border-radius: 50px;
+            animation: cloudFloat 8s ease-in-out infinite;
+        }
+
+        .cloud::before,
+        .cloud::after {
+            content: '';
+            position: absolute;
+            background: rgba(255,255,255,0.9);
+            border-radius: 50%;
+        }
+
+        .cloud1 {
+            width: 50px; height: 20px;
+            top: 20%; left: 15%;
+        }
+        .cloud1::before { width: 25px; height: 25px; top: -12px; left: 8px; }
+        .cloud1::after { width: 20px; height: 20px; top: -8px; right: 8px; }
+
+        .cloud2 {
+            width: 40px; height: 16px;
+            top: 40%; right: 20%;
+            animation-delay: -3s;
+        }
+        .cloud2::before { width: 20px; height: 20px; top: -10px; left: 6px; }
+        .cloud2::after { width: 16px; height: 16px; top: -6px; right: 6px; }
+
+        @keyframes cloudFloat {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(10px); }
+        }
+
+        .window-sill {
+            position: absolute;
+            bottom: -8px;
+            left: -10px;
+            right: -10px;
+            height: 14px;
+            background: linear-gradient(180deg, #D4B896 0%, #C4A886 100%);
+            border-radius: 4px;
+            z-index: 4;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .window-plant {
+            position: absolute;
+            bottom: 6px;
+            left: 10px;
+            z-index: 5;
+            font-size: 22px;
+        }
+
+        .bird {
+            position: absolute;
+            bottom: 8px;
+            right: 15px;
+            z-index: 5;
+            font-size: 18px;
+            animation: birdBob 2s ease-in-out infinite;
+        }
+
+        @keyframes birdBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+
+        .music-note {
+            position: absolute;
+            font-size: 10px;
+            opacity: 0;
+            animation: noteFloat 3s ease-out infinite;
+            color: #FFB347;
+        }
+
+        .music-note:nth-child(1) { right: 35px; bottom: 35px; animation-delay: 0s; }
+        .music-note:nth-child(2) { right: 25px; bottom: 40px; animation-delay: 1s; }
+
+        @keyframes noteFloat {
+            0% { opacity: 0; transform: translateY(0) rotate(0deg); }
+            20% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-30px) rotate(15deg); }
+        }
+
+        /* ===== 窗帘 ===== */
+        .curtain-left,
+        .curtain-right {
+            position: absolute;
+            top: 4%;
+            width: 25px;
+            height: 180px;
+            background: linear-gradient(180deg, #F8E8E8 0%, #E8D8D8 100%);
+            border-radius: 0 0 10px 10px;
+            z-index: 2;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .curtain-left { right: calc(5% + 155px); }
+        .curtain-right { right: calc(5% - 30px); }
+
+        /* ===== 沙发 ===== */
+        .sofa {
+            position: absolute;
+            bottom: 32%;
+            left: 4%;
+            z-index: 3;
+        }
+
+        .sofa-body {
+            width: 130px;
+            height: 65px;
+            background: linear-gradient(180deg, #B8D4E8 0%, #A8C4D8 100%);
+            border-radius: 15px 15px 8px 8px;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .sofa-back {
+            position: absolute;
+            bottom: 45px;
+            left: 0;
+            width: 130px;
+            height: 40px;
+            background: linear-gradient(180deg, #C8E4F8 0%, #B8D4E8 100%);
+            border-radius: 15px 15px 0 0;
+        }
+
+        .sofa-arm-left,
+        .sofa-arm-right {
+            position: absolute;
+            bottom: 18px;
+            width: 18px;
+            height: 38px;
+            background: linear-gradient(180deg, #B8D4E8 0%, #A8C4D8 100%);
+            border-radius: 10px;
+        }
+
+        .sofa-arm-left { left: -8px; }
+        .sofa-arm-right { right: -8px; }
+
+        .sofa-pillow {
+            position: absolute;
+            bottom: 50px;
+            left: 12px;
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(145deg, #FFD4B8, #FFC4A8);
+            border-radius: 8px;
+            transform: rotate(-5deg);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .sofa-pillow2 {
+            position: absolute;
+            bottom: 50px;
+            right: 12px;
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(145deg, #E8D4F8, #D8C4E8);
+            border-radius: 8px;
+            transform: rotate(5deg);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .sofa-blanket {
+            position: absolute;
+            bottom: 5px;
+            right: 15px;
+            width: 50px;
+            height: 25px;
+            background: linear-gradient(145deg, #F8E8D8, #E8D8C8);
+            border-radius: 5px;
+            transform: rotate(-3deg);
+        }
+
+        /* ===== 书架 ===== */
+        .bookshelf {
+            position: absolute;
+            top: 12%;
+            left: 2%;
+            z-index: 3;
+        }
+
+        .bookshelf-frame {
+            width: 75px;
+            height: 130px;
+            background: linear-gradient(180deg, #C8A87C 0%, #B8986C 100%);
+            border-radius: 4px;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .shelf {
+            position: absolute;
+            left: 5px;
+            right: 5px;
+            height: 6px;
+            background: #A08060;
+            border-radius: 2px;
+        }
+
+        .shelf:nth-child(1) { top: 32px; }
+        .shelf:nth-child(2) { top: 65px; }
+        .shelf:nth-child(3) { top: 98px; }
+
+        .books {
+            position: absolute;
+            display: flex;
+            gap: 2px;
+            align-items: flex-end;
+        }
+
+        .book {
+            width: 9px;
+            border-radius: 1px 1px 0 0;
+        }
+
+        .books-row1 { top: 6px; left: 6px; }
+        .books-row1 .book:nth-child(1) { height: 24px; background: #FFB6C1; }
+        .books-row1 .book:nth-child(2) { height: 28px; background: #87CEEB; }
+        .books-row1 .book:nth-child(3) { height: 20px; background: #98FB98; }
+        .books-row1 .book:nth-child(4) { height: 26px; background: #DDA0DD; }
+        .books-row1 .book:nth-child(5) { height: 18px; background: #F0E68C; }
+
+        .books-row2 { top: 39px; left: 6px; }
+        .books-row2 .book:nth-child(1) { height: 20px; background: #FFD3B6; }
+        .books-row2 .book:nth-child(2) { height: 26px; background: #B5E8F5; }
+        .books-row2 .book:nth-child(3) { height: 22px; background: #C8E6C9; }
+
+        .books-row3 { top: 72px; left: 6px; }
+        .books-row3 .book:nth-child(1) { height: 22px; background: #FFC4C4; }
+        .books-row3 .book:nth-child(2) { height: 18px; background: #D4C4E8; }
+
+        .shelf-plant {
+            position: absolute;
+            top: 70px;
+            right: 8px;
+            font-size: 14px;
+        }
+
+        /* ===== 墙上装饰画 ===== */
+        .picture-frame {
+            position: absolute;
+            top: 10%;
+            left: 36%;
+            width: 55px;
+            height: 65px;
+            border: 5px solid #E8D4A8;
+            border-radius: 4px;
+            background: linear-gradient(145deg, #FFF8E8, #FFE8D0);
+            z-index: 3;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transform: rotate(-3deg);
+        }
+
+        .picture-art {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 30px;
+        }
+
+        .picture-frame2 {
+            position: absolute;
+            top: 8%;
+            left: 54%;
+            width: 45px;
+            height: 45px;
+            border: 4px solid #D4C4A8;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #F8E8F8, #E8D8E8);
+            z-index: 3;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .picture-art2 {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 22px;
+        }
+
+        /* ===== 装饰灯 ===== */
+        .lamp {
+            position: absolute;
+            top: 25%;
+            right: 28%;
+            z-index: 3;
+        }
+
+        .lamp-shade {
+            width: 35px;
+            height: 25px;
+            background: linear-gradient(180deg, #FFE8D8 0%, #FFD8C8 100%);
+            border-radius: 50% 50% 0 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .lamp-stand {
+            width: 4px;
+            height: 40px;
+            background: #A08060;
+            margin: 0 auto;
+        }
+
+        .lamp-base {
+            width: 20px;
+            height: 6px;
+            background: #A08060;
+            border-radius: 3px;
+            margin: 0 auto;
+        }
+
+        /* ===== 花瓶架子 ===== */
+        .flower-shelf {
+            position: absolute;
+            top: 35%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3;
+        }
+
+        .flower-shelf-board {
+            width: 60px;
+            height: 6px;
+            background: #C8A87C;
+            border-radius: 2px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .flower-vase {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+        }
+
+        /* ===== 小茶几 ===== */
+        .table {
+            position: absolute;
+            bottom: 35%;
+            right: 6%;
+            z-index: 3;
+        }
+
+        .table-top {
+            width: 65px;
+            height: 7px;
+            background: linear-gradient(180deg, #C8A87C 0%, #B8986C 100%);
+            border-radius: 4px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .table-legs {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 6px;
+        }
+
+        .table-leg {
+            width: 5px;
+            height: 32px;
+            background: #A08060;
+            border-radius: 0 0 2px 2px;
+        }
+
+        .teacup {
+            position: absolute;
+            top: -10px;
+            left: 12px;
+            font-size: 14px;
+        }
+
+        .cake {
+            position: absolute;
+            top: -8px;
+            right: 12px;
+            font-size: 12px;
+        }
+
+        /* ===== 大盆栽 ===== */
+        .big-plant {
+            position: absolute;
+            bottom: 0;
+            right: 2%;
+            z-index: 4;
+        }
+
+        .plant-pot {
+            width: 50px;
+            height: 45px;
+            background: linear-gradient(145deg, #D4B896, #C4A886);
+            clip-path: polygon(5% 0%, 95% 0%, 85% 100%, 15% 100%);
+            position: relative;
+        }
+
+        .plant-pot::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -2px;
+            right: -2px;
+            height: 8px;
+            background: #D4B896;
+            border-radius: 2px;
+        }
+
+        .plant-leaves {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .pleaf {
+            position: absolute;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            background: linear-gradient(145deg, #7AB868, #5A9848);
+        }
+
+        .pleaf:nth-child(1) { width: 38px; height: 50px; transform: rotate(-35deg) translateX(-16px); }
+        .pleaf:nth-child(2) { width: 32px; height: 45px; transform: rotate(5deg); }
+        .pleaf:nth-child(3) { width: 38px; height: 50px; transform: rotate(35deg) translateX(16px); }
+        .pleaf:nth-child(4) { width: 28px; height: 40px; transform: rotate(-15deg) translateX(-5px) translateY(-18px); background: #8AC878; }
+        .pleaf:nth-child(5) { width: 28px; height: 40px; transform: rotate(15deg) translateX(5px) translateY(-18px); background: #8AC878; }
+
+        /* ===== 圆形地毯 ===== */
+        .rug {
+            position: absolute;
+            bottom: 2%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 220px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse, #F8D4C4 0%, #E8C4B4 50%, #D8B4A4 100%);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            z-index: 2;
+        }
+
+        .rug::before {
+            content: '';
+            position: absolute;
+            top: 20%; left: 20%;
+            right: 20%; bottom: 20%;
+            border: 2px dashed rgba(255,255,255,0.4);
+            border-radius: 50%;
+        }
+
+        /* ===== 地上小物件 ===== */
+        .floor-items {
+            position: absolute;
+            bottom: 5%;
+            left: 12%;
+            z-index: 3;
+        }
+
+        .yarn-ball {
+            font-size: 18px;
+            animation: yarnRoll 4s ease-in-out infinite;
+        }
+
+        @keyframes yarnRoll {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            50% { transform: translateX(5px) rotate(10deg); }
+        }
+
+        .mouse-toy {
+            position: absolute;
+            bottom: 6%;
+            right: 25%;
+            z-index: 3;
+            font-size: 16px;
+        }
+
+        /* ===== 宠物 ===== */
+        .pet-area {
+            position: absolute;
+            bottom: 8%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        .pet {
+            position: relative;
+            width: 130px;
+            height: 130px;
+        }
+
+        .pet-img {
+            width: 130px;
+            height: 130px;
+        }
+
+        .pet-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.08));
+        }
+
+        .pet-name {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            margin-bottom: 6px;
+            background: rgba(255, 255, 255, 0.65);
+            padding: 4px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #5C4033;
+            white-space: nowrap;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.5);
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .pet-name-input {
+            background: rgba(255, 255, 255, 0.85);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #5C4033;
+            border: 1.5px solid #FFB7B2;
+            outline: none;
+            text-align: center;
+            width: 90px;
+            backdrop-filter: blur(4px);
+        }
+
+        .emotion-bubble {
+            position: absolute;
+            top: -18px;
+            right: -28px;
+            background: rgba(255,255,255,0.95);
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-size: 18px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+        }
+
+        .emotion-bubble.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .heart {
+            position: absolute;
+            font-size: 16px;
+            animation: floatUp 1.2s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-55px) scale(0.4); opacity: 0; }
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .pet-img {
+            animation: breathe 3s ease-in-out infinite;
+        }
+
+        /* ===== 底部操作栏 ===== */
+        .actions-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(255, 248, 240, 0.97);
+            backdrop-filter: blur(10px);
+            padding: 12px 16px 22px;
+            box-shadow: 0 -3px 16px rgba(0,0,0,0.05);
+            z-index: 100;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            max-width: 380px;
+            margin: 0 auto;
+        }
+
+        .action-btn {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 8px;
+            border: none;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #5C4033;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            gap: 3px;
+            max-width: 100px;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            filter: grayscale(0.5);
+        }
+
+        .action-btn .btn-emoji { font-size: 24px; line-height: 1; }
+        .action-btn .btn-text { font-size: 12px; }
+        .action-btn .btn-cost { font-size: 10px; opacity: 0.7; }
+
+        .btn-feed { background: linear-gradient(145deg, #FFD3B6, #FFB88C); }
+        .btn-clean { background: linear-gradient(145deg, #B5E8F5, #7DD3E8); }
+        .btn-play { background: linear-gradient(145deg, #F8C8DC, #F4A6C3); }
+
+        .hint {
+            position: fixed;
+            bottom: 82px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            color: #B8A090;
+            background: rgba(255,255,255,0.7);
+            padding: 3px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 500px) {
+            .header { padding: 8px 10px; }
+            .stats-panel { gap: 6px; }
+            .stat-item { padding: 4px 7px; }
+            .stat-bar { width: 34px; }
+            .stat-value { font-size: 10px; min-width: 24px; }
+            .coin-display { padding: 5px 10px; }
+            .coin-icon { font-size: 14px; }
+            .coin-count { font-size: 12px; }
+            .btn-back { padding: 5px 10px; font-size: 12px; }
+
+            .window { width: 120px; height: 150px; right: 3%; }
+            .curtain-left { right: calc(3% + 125px); width: 20px; height: 140px; }
+            .curtain-right { right: calc(3% - 25px); width: 20px; height: 140px; }
+            .sofa { left: 2%; bottom: 30%; }
+            .sofa-body { width: 100px; height: 50px; }
+            .sofa-back { width: 100px; height: 32px; bottom: 35px; }
+            .bookshelf { left: 1%; }
+            .bookshelf-frame { width: 60px; height: 100px; }
+            .picture-frame { width: 45px; height: 55px; left: 34%; }
+            .picture-art { font-size: 24px; }
+            .picture-frame2 { width: 38px; height: 38px; left: 52%; }
+            .rug { width: 180px; height: 80px; bottom: 1%; }
+            .big-plant { right: 1%; }
+            .plant-pot { width: 40px; height: 36px; }
+            .table { right: 4%; }
+            .table-top { width: 55px; }
+            .table-leg { height: 28px; }
+            .lamp { right: 26%; }
+            .lamp-shade { width: 28px; height: 20px; }
+            .lamp-stand { height: 32px; }
+
+            .pet { width: 110px; height: 110px; }
+            .pet-img { width: 110px; height: 110px; }
+            .pet-name { font-size: 11px; padding: 3px 10px; }
+
+            .actions { gap: 8px; }
+            .action-btn { padding: 8px 6px; }
+            .action-btn .btn-emoji { font-size: 20px; }
+        }
+
+        @media (max-width: 360px) {
+            .rug { width: 150px; height: 70px; }
+            .pet { width: 90px; height: 90px; }
+            .pet-img { width: 90px; height: 90px; }
+            .window { width: 100px; height: 130px; }
+            .sofa-body { width: 85px; height: 42px; }
+            .sofa-back { width: 85px; height: 28px; bottom: 30px; }
+            .stats-panel { gap: 4px; }
+            .stat-item { padding: 3px 5px; }
+            .stat-bar { width: 28px; height: 6px; }
+            .stat-value { font-size: 9px; min-width: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部栏 -->
+    <header class="header">
+        <div class="stats-panel">
+            <div class="stat-item">
+                <span class="stat-icon">🍗</span>
+                <div class="stat-bar"><div class="stat-fill feed" id="feedBar" style="width:80%"></div></div>
+                <span class="stat-value" id="feedValue">80%</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-icon">🛁</span>
+                <div class="stat-bar"><div class="stat-fill clean" id="cleanBar" style="width:80%"></div></div>
+                <span class="stat-value" id="cleanValue">80%</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-icon">🎾</span>
+                <div class="stat-bar"><div class="stat-fill play" id="playBar" style="width:80%"></div></div>
+                <span class="stat-value" id="playValue">80%</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="coin-display">
+                <span class="coin-icon">⭐</span>
+                <span class="coin-count" id="coinCount">0</span>
+            </div>
+            <button class="btn-back" id="btnBack">← 返回专注</button>
+        </div>
+    </header>
+
+    <!-- 温馨房间场景 -->
+    <div class="room-container">
+        <div class="room">
+            <div class="wall"></div>
+            <div class="baseboard"></div>
+            <div class="floor"></div>
+            <div class="sunlight"></div>
+
+            <!-- 窗帘 -->
+            <div class="curtain-left"></div>
+            <div class="curtain-right"></div>
+
+            <!-- 大窗户 -->
+            <div class="window">
+                <div class="window-frame">
+                    <div class="cloud cloud1"></div>
+                    <div class="cloud cloud2"></div>
+                </div>
+                <div class="window-sill"></div>
+                <div class="window-plant">🪴</div>
+                <div class="bird">🐦</div>
+                <div class="music-note">♪</div>
+                <div class="music-note">♫</div>
+            </div>
+
+            <!-- 沙发 -->
+            <div class="sofa">
+                <div class="sofa-back"></div>
+                <div class="sofa-body"></div>
+                <div class="sofa-arm-left"></div>
+                <div class="sofa-arm-right"></div>
+                <div class="sofa-pillow"></div>
+                <div class="sofa-pillow2"></div>
+                <div class="sofa-blanket"></div>
+            </div>
+
+            <!-- 书架 -->
+            <div class="bookshelf">
+                <div class="bookshelf-frame">
+                    <div class="shelf"></div>
+                    <div class="shelf"></div>
+                    <div class="shelf"></div>
+                    <div class="books books-row1">
+                        <div class="book"></div>
+                        <div class="book"></div>
+                        <div class="book"></div>
+                        <div class="book"></div>
+                        <div class="book"></div>
+                    </div>
+                    <div class="books books-row2">
+                        <div class="book"></div>
+                        <div class="book"></div>
+                        <div class="book"></div>
+                    </div>
+                    <div class="books books-row3">
+                        <div class="book"></div>
+                        <div class="book"></div>
+                    </div>
+                    <div class="shelf-plant">🌵</div>
+                </div>
+            </div>
+
+            <!-- 装饰画 -->
+            <div class="picture-frame">
+                <span class="picture-art">🌻</span>
+            </div>
+            <div class="picture-frame2">
+                <span class="picture-art2">🦋</span>
+            </div>
+
+            <!-- 装饰灯 -->
+            <div class="lamp">
+                <div class="lamp-shade"></div>
+                <div class="lamp-stand"></div>
+                <div class="lamp-base"></div>
+            </div>
+
+            <!-- 花瓶架 -->
+            <div class="flower-shelf">
+                <div class="flower-vase">💐</div>
+                <div class="flower-shelf-board"></div>
+            </div>
+
+            <!-- 茶几 -->
+            <div class="table">
+                <div class="teacup">☕</div>
+                <div class="cake">🧁</div>
+                <div class="table-top"></div>
+                <div class="table-legs">
+                    <div class="table-leg"></div>
+                    <div class="table-leg"></div>
+                </div>
+            </div>
+
+            <!-- 大盆栽 -->
+            <div class="big-plant">
+                <div class="plant-leaves">
+                    <div class="pleaf"></div>
+                    <div class="pleaf"></div>
+                    <div class="pleaf"></div>
+                    <div class="pleaf"></div>
+                    <div class="pleaf"></div>
+                </div>
+                <div class="plant-pot"></div>
+            </div>
+
+            <!-- 地毯 -->
+            <div class="rug"></div>
+
+            <!-- 地上小物件 -->
+            <div class="floor-items">
+                <div class="yarn-ball">🧶</div>
+            </div>
+            <div class="mouse-toy">🐭</div>
+
+            <!-- 宠物 -->
+            <div class="pet-area">
+                <div class="pet" id="pet">
+                    <div class="pet-name" id="petName" title="点击修改名字">团团</div>
+                    <div class="pet-img">
+                        <img src="cat.png" alt="团团" />
+                    </div>
+                    <div class="emotion-bubble" id="emotionBubble">😊</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <p class="hint">点击宠物互动 · 点击名字可修改 💕</p>
+
+    <!-- 底部操作栏 -->
+    <div class="actions-bar">
+        <div class="actions">
+            <button class="action-btn btn-feed" id="btnFeed">
+                <span class="btn-emoji">🍗</span>
+                <span class="btn-text">喂食</span>
+                <span class="btn-cost">-5币 +10%</span>
+            </button>
+            <button class="action-btn btn-clean" id="btnClean">
+                <span class="btn-emoji">🛁</span>
+                <span class="btn-text">清洁</span>
+                <span class="btn-cost">-3币 +8%</span>
+            </button>
+            <button class="action-btn btn-play" id="btnPlay">
+                <span class="btn-emoji">🎾</span>
+                <span class="btn-text">玩耍</span>
+                <span class="btn-cost">-4币 +12%</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const KEYS = {
+            coins: 'focusCoins',
+            feed: 'petFeed',
+            clean: 'petClean',
+            play: 'petPlay',
+            name: 'petName'
+        };
+
+        const ACTIONS = {
+            feed: { cost: 5, key: 'feed', gain: 10, emoji: '😋' },
+            clean: { cost: 3, key: 'clean', gain: 8, emoji: '✨' },
+            play: { cost: 4, key: 'play', gain: 12, emoji: '😄' }
+        };
+
+        const coinCount = document.getElementById('coinCount');
+        const feedBar = document.getElementById('feedBar');
+        const feedValue = document.getElementById('feedValue');
+        const cleanBar = document.getElementById('cleanBar');
+        const cleanValue = document.getElementById('cleanValue');
+        const playBar = document.getElementById('playBar');
+        const playValue = document.getElementById('playValue');
+        const btnBack = document.getElementById('btnBack');
+        const btnFeed = document.getElementById('btnFeed');
+        const btnClean = document.getElementById('btnClean');
+        const btnPlay = document.getElementById('btnPlay');
+        const pet = document.getElementById('pet');
+        const petNameEl = document.getElementById('petName');
+        const emotionBubble = document.getElementById('emotionBubble');
+
+        function getCoins() {
+            const v = localStorage.getItem(KEYS.coins);
+            if (v === null) {
+                localStorage.setItem(KEYS.coins, '50');
+                return 50;
+            }
+            return parseInt(v, 10);
+        }
+
+        function getStat(key) {
+            const v = localStorage.getItem(KEYS[key]);
+            return v !== null ? parseInt(v, 10) : 80;
+        }
+
+        function saveStat(key, val) {
+            localStorage.setItem(KEYS[key], String(Math.max(0, Math.min(100, val))));
+        }
+
+        function updateDisplay() {
+            const coins = getCoins();
+            const feed = getStat('feed');
+            const clean = getStat('clean');
+            const play = getStat('play');
+
+            coinCount.textContent = coins;
+            feedBar.style.width = feed + '%';
+            feedValue.textContent = feed + '%';
+            cleanBar.style.width = clean + '%';
+            cleanValue.textContent = clean + '%';
+            playBar.style.width = play + '%';
+            playValue.textContent = play + '%';
+
+            btnFeed.disabled = coins < ACTIONS.feed.cost;
+            btnClean.disabled = coins < ACTIONS.clean.cost;
+            btnPlay.disabled = coins < ACTIONS.play.cost;
+
+            updateMood(feed, clean, play);
+        }
+
+        function updateMood(feed, clean, play) {
+            const avg = (feed + clean + play) / 3;
+            if (avg > 70) emotionBubble.textContent = '😊';
+            else if (avg > 40) emotionBubble.textContent = '😐';
+            else emotionBubble.textContent = '😢';
+        }
+
+        function showEmotion(emoji, duration = 1500) {
+            emotionBubble.textContent = emoji;
+            emotionBubble.classList.add('show');
+            setTimeout(() => {
+                emotionBubble.classList.remove('show');
+                updateMood(getStat('feed'), getStat('clean'), getStat('play'));
+            }, duration);
+        }
+
+        function createHeart(x, y) {
+            const heart = document.createElement('div');
+            heart.className = 'heart';
+            heart.textContent = '❤️';
+            heart.style.left = (x + Math.random() * 24 - 12) + 'px';
+            heart.style.top = (y + Math.random() * 24 - 12) + 'px';
+            pet.appendChild(heart);
+            setTimeout(() => heart.remove(), 1200);
+        }
+
+        function interactPet(e) {
+            const rect = pet.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => createHeart(x, y), i * 80);
+            }
+            showEmotion('😍', 1500);
+        }
+
+        petNameEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const currentName = petNameEl.textContent;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'pet-name-input';
+            input.value = currentName;
+            input.maxLength = 8;
+
+            petNameEl.style.display = 'none';
+            petNameEl.parentNode.insertBefore(input, petNameEl);
+            input.focus();
+            input.select();
+
+            function saveName() {
+                const newName = input.value.trim() || currentName;
+                petNameEl.textContent = newName;
+                localStorage.setItem(KEYS.name, newName);
+                petNameEl.style.display = '';
+                input.remove();
+            }
+
+            input.addEventListener('blur', saveName);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') saveName();
+                if (e.key === 'Escape') {
+                    input.value = currentName;
+                    saveName();
+                }
+            });
+        });
+
+        function doAction(name) {
+            const action = ACTIONS[name];
+            const coins = getCoins();
+
+            if (coins < action.cost) {
+                alert('星星不足，先去专注吧 ⭐');
+                return;
+            }
+
+            localStorage.setItem(KEYS.coins, String(coins - action.cost));
+            const current = getStat(action.key);
+            saveStat(action.key, current + action.gain);
+
+            updateDisplay();
+            showEmotion(action.emoji, 1500);
+        }
+
+        function decay() {
+            ['feed', 'clean', 'play'].forEach(key => {
+                saveStat(key, getStat(key) - 2);
+            });
+            updateDisplay();
+        }
+
+        if (localStorage.getItem(KEYS.feed) === null) localStorage.setItem(KEYS.feed, '80');
+        if (localStorage.getItem(KEYS.clean) === null) localStorage.setItem(KEYS.clean, '80');
+        if (localStorage.getItem(KEYS.play) === null) localStorage.setItem(KEYS.play, '80');
+
+        const savedName = localStorage.getItem(KEYS.name);
+        if (savedName) petNameEl.textContent = savedName;
+
+        btnBack.addEventListener('click', () => window.location.href = 'index.html');
+        btnFeed.addEventListener('click', () => doAction('feed'));
+        btnClean.addEventListener('click', () => doAction('clean'));
+        btnPlay.addEventListener('click', () => doAction('play'));
+        pet.addEventListener('click', interactPet);
+        pet.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            interactPet({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY });
+        });
+
+        updateDisplay();
+        setInterval(decay, 5 * 60 * 1000);
+    </script>
+</body>
+</html>

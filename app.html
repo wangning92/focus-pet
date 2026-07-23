@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>再陪它一会儿 - APP版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+        
+        * {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background: #FFF8F0;
+            overflow-x: hidden;
+        }
+        
+        /* TabBar样式 */
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: env(safe-area-inset-bottom);
+            z-index: 1000;
+        }
+        
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            height: 100%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .tab-item.active .tab-icon {
+            color: #FFB347;
+            transform: translateY(-2px);
+        }
+        
+        .tab-item.active .tab-text {
+            color: #FFB347;
+            font-weight: 500;
+        }
+        
+        .tab-icon {
+            font-size: 22px;
+            color: #999;
+            transition: all 0.2s ease;
+            margin-bottom: 2px;
+        }
+        
+        .tab-text {
+            font-size: 11px;
+            color: #999;
+            transition: all 0.2s ease;
+        }
+        
+        /* 页面容器 */
+        .page-container {
+            padding-bottom: 80px;
+            min-height: 100vh;
+        }
+        
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* 卡片样式 */
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        
+        /* 按钮样式 */
+        .btn-primary {
+            background: linear-gradient(135deg, #FFB347 0%, #FF8C42 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 14px 24px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(255, 179, 71, 0.3);
+        }
+        
+        .btn-primary:active {
+            transform: scale(0.96);
+            box-shadow: 0 2px 8px rgba(255, 179, 71, 0.2);
+        }
+        
+        .btn-primary:disabled {
+            background: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: #FFB347;
+            border: 1.5px solid #FFB347;
+            border-radius: 12px;
+            padding: 12px 20px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-secondary:active {
+            background: #FFF5E6;
+            transform: scale(0.96);
+        }
+        
+        /* 进度条 */
+        .progress-bar {
+            height: 8px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        /* 计时器样式 */
+        .timer-display {
+            font-size: 72px;
+            font-weight: 200;
+            color: #333;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 4px;
+        }
+        
+        .timer-circle {
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .timer-circle svg {
+            position: absolute;
+            transform: rotate(-90deg);
+        }
+        
+        .timer-circle .progress-ring {
+            fill: none;
+            stroke: #FFE4C4;
+            stroke-width: 8;
+        }
+        
+        .timer-circle .progress-ring-fill {
+            fill: none;
+            stroke: url(#timerGradient);
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s linear;
+        }
+        
+        /* 宠物动画 */
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        .pet-breathe {
+            animation: breathe 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        
+        .pet-float {
+            animation: float 4s ease-in-out infinite;
+        }
+        
+        /* 爱心粒子 */
+        @keyframes heartFloat {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-60px) scale(0.5); opacity: 0; }
+        }
+        
+        .heart-particle {
+            position: absolute;
+            animation: heartFloat 1.2s ease-out forwards;
+            pointer-events: none;
+        }
+        
+        /* 房间场景 */
+        .room-scene {
+            background: linear-gradient(180deg, #FFF8E7 0%, #FFF5E0 100%);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .room-floor {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 35%;
+            background: linear-gradient(180deg, #E8D4BC 0%, #D4C4A8 100%);
+        }
+        
+        .window {
+            position: absolute;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 140px;
+            height: 100px;
+            background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 100%);
+            border: 4px solid #FFF;
+            border-radius: 8px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        .window::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #FFF;
+        }
+        
+        .window::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #FFF;
+        }
+        
+        /* 弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .modal-overlay.show {
+            display: flex;
+            opacity: 1;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            width: 85%;
+            max-width: 340px;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        
+        .modal-overlay.show .modal-content {
+            transform: scale(1);
+        }
+        
+        /* Toast提示 */
+        .toast {
+            position: fixed;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 24px;
+            font-size: 14px;
+            z-index: 3000;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+        
+        /* 开关样式 */
+        .toggle-switch {
+            width: 50px;
+            height: 28px;
+            background: #ddd;
+            border-radius: 14px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        
+        .toggle-switch.active {
+            background: #FFB347;
+        }
+        
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .toggle-switch.active::after {
+            transform: translateX(22px);
+        }
+        
+        /* 图表容器 */
+        .chart-container {
+            width: 100%;
+            height: 200px;
+        }
+        
+        /* 骨架屏 */
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s infinite;
+            border-radius: 8px;
+        }
+        
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 页面容器 -->
+    <div class="page-container">
+        <!-- 首页 -->
+        <div id="page-home" class="page active">
+            <!-- 顶部用户信息 -->
+            <div class="px-4 pt-12 pb-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-orange-300 to-orange-400 flex items-center justify-center text-2xl">
+                            😊
+                        </div>
+                        <div>
+                            <div class="font-medium text-gray-800">专注者</div>
+                            <div class="flex items-center gap-1 text-sm text-gray-500">
+                                <span class="text-orange-500">⭐</span>
+                                <span id="home-stars">50</span>
+                                <span class="ml-2 px-2 py-0.5 bg-orange-100 text-orange-600 rounded-full text-xs">Lv.1</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="p-2 rounded-full hover:bg-gray-100" onclick="showToast('设置功能开发中')">
+                        ⚙️
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 今日数据卡片 -->
+            <div class="px-4">
+                <div class="card bg-gradient-to-br from-orange-400 to-orange-500 text-white">
+                    <div class="text-orange-100 text-sm mb-1">今日专注</div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="home-today-duration" class="text-4xl font-light">0</span>
+                        <span class="text-orange-100">分钟</span>
+                    </div>
+                    <div class="flex justify-between mt-4 pt-4 border-t border-orange-300/30">
+                        <div>
+                            <div class="text-orange-100 text-xs">专注次数</div>
+                            <div id="home-today-count" class="text-xl font-medium">0</div>
+                        </div>
+                        <div>
+                            <div class="text-orange-100 text-xs">获得星星</div>
+                            <div id="home-today-stars" class="text-xl font-medium">0</div>
+                        </div>
+                        <div>
+                            <div class="text-orange-100 text-xs">连续天数</div>
+                            <div class="text-xl font-medium">1</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 快捷操作区 -->
+            <div class="px-4 mt-4">
+                <div class="text-sm font-medium text-gray-700 mb-3">快捷操作</div>
+                <div class="grid grid-cols-3 gap-3">
+                    <button class="btn-primary py-4 flex flex-col items-center gap-1" onclick="quickStart()">
+                        <span class="text-2xl">▶️</span>
+                        <span class="text-sm">快速专注</span>
+                    </button>
+                    <button class="btn-secondary py-4 flex flex-col items-center gap-1" onclick="continueLast()">
+                        <span class="text-2xl">🔄</span>
+                        <span class="text-sm">继续上次</span>
+                    </button>
+                    <button class="btn-secondary py-4 flex flex-col items-center gap-1" onclick="goToPet()">
+                        <span class="text-2xl">🐱</span>
+                        <span class="text-sm">照顾宠物</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 最近任务 -->
+            <div class="px-4 mt-6">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="text-sm font-medium text-gray-700">最近任务</div>
+                    <button class="text-xs text-orange-500" onclick="switchTab('focus')">查看全部 →</button>
+                </div>
+                <div id="recent-tasks" class="space-y-2">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+            
+            <!-- 宠物状态预览 -->
+            <div class="px-4 mt-6">
+                <div class="card">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="text-2xl">🐱</span>
+                            <span class="font-medium">团团的状况</span>
+                        </div>
+                        <span id="pet-emotion" class="text-2xl">😊</span>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs text-gray-500 w-10">饱食</span>
+                            <div class="flex-1 progress-bar">
+                                <div id="home-feed-bar" class="progress-fill bg-green-500" style="width: 80%"></div>
+                            </div>
+                            <span id="home-feed-text" class="text-xs text-gray-600 w-8">80%</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs text-gray-500 w-10">清洁</span>
+                            <div class="flex-1 progress-bar">
+                                <div id="home-clean-bar" class="progress-fill bg-blue-500" style="width: 80%"></div>
+                            </div>
+                            <span id="home-clean-text" class="text-xs text-gray-600 w-8">80%</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs text-gray-500 w-10">快乐</span>
+                            <div class="flex-1 progress-bar">
+                                <div id="home-play-bar" class="progress-fill bg-pink-500" style="width: 80%"></div>
+                            </div>
+                            <span id="home-play-text" class="text-xs text-gray-600 w-8">80%</span>
+                        </div>
+                    </div>
+                    <div id="pet-warning" class="mt-3 text-xs text-orange-600 bg-orange-50 px-3 py-2 rounded-lg hidden">
+                        ⚠️ 团团需要照顾了
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 今日激励 -->
+            <div class="px-4 mt-4 mb-6">
+                <div class="text-center text-sm text-gray-500" id="daily-quote">
+                    🌟 开始今天的第一次专注吧！
+                </div>
+            </div>
+        </div>
+        
+        <!-- 专注页面 -->
+        <div id="page-focus" class="page">
+            <!-- 顶部任务选择 -->
+            <div class="px-4 pt-12 pb-4">
+                <div class="text-center mb-4">
+                    <div class="text-sm text-gray-500 mb-2">当前任务</div>
+                    <div class="relative inline-block">
+                        <select id="task-select" class="appearance-none bg-white border border-gray-200 rounded-xl px-6 py-3 pr-12 text-lg font-medium text-gray-800 focus:outline-none focus:border-orange-400">
+                            <option value="default">📋 选择任务...</option>
+                        </select>
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">▼</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 计时器区域 -->
+            <div class="flex flex-col items-center justify-center py-8">
+                <div class="timer-circle">
+                    <svg width="280" height="280">
+                        <defs>
+                            <linearGradient id="timerGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" style="stop-color:#FFB347"/>
+                                <stop offset="100%" style="stop-color:#FF8C42"/>
+                            </linearGradient>
+                        </defs>
+                        <circle class="progress-ring" cx="140" cy="140" r="130"/>
+                        <circle class="progress-ring-fill" cx="140" cy="140" r="130" 
+                                stroke-dasharray="816.8" stroke-dashoffset="0" id="progress-circle"/>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <div id="timer-display" class="timer-display">25:00</div>
+                        <div id="timer-status" class="text-gray-400 text-sm mt-2">准备开始</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 操作按钮 -->
+            <div class="px-8 flex justify-center gap-4 mb-8">
+                <button id="btn-start" class="btn-primary px-10 py-4 text-lg" onclick="startTimer()">
+                    开始专注
+                </button>
+                <button id="btn-pause" class="btn-secondary px-8 py-4 text-lg hidden" onclick="pauseTimer()">
+                    暂停
+                </button>
+                <button id="btn-resume" class="btn-primary px-8 py-4 text-lg hidden" onclick="resumeTimer()">
+                    继续
+                </button>
+                <button id="btn-stop" class="px-8 py-4 text-lg text-gray-500 border border-gray-300 rounded-xl hidden" onclick="confirmStop()">
+                    放弃
+                </button>
+            </div>
+            
+            <!-- 时长快捷选择 -->
+            <div class="px-4 mb-6">
+                <div class="text-sm text-gray-500 mb-3 text-center">设置时长</div>
+                <div class="flex justify-center gap-3">
+                    <button class="time-preset px-5 py-2 rounded-full border border-gray-200 text-sm" data-time="15" onclick="setDuration(15)">15分</button>
+                    <button class="time-preset px-5 py-2 rounded-full border-2 border-orange-400 bg-orange-50 text-orange-600 text-sm font-medium" data-time="25" onclick="setDuration(25)">25分</button>
+                    <button class="time-preset px-5 py-2 rounded-full border border-gray-200 text-sm" data-time="45" onclick="setDuration(45)">45分</button>
+                    <button class="time-preset px-5 py-2 rounded-full border border-gray-200 text-sm" data-time="60" onclick="setDuration(60)">60分</button>
+                </div>
+            </div>
+            
+            <!-- 任务管理 -->
+            <div class="px-4">
+                <div class="card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="font-medium">我的任务</div>
+                        <button class="text-orange-500 text-sm" onclick="showAddTaskModal()">+ 新建</button>
+                    </div>
+                    <div id="task-list" class="space-y-2">
+                        <!-- 动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 宠物页面 -->
+        <div id="page-pet" class="page">
+            <!-- 顶部宠物信息 -->
+            <div class="px-4 pt-12 pb-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl">🐱</span>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span id="pet-name" class="font-medium text-lg">团团</span>
+                                <button class="text-gray-400 text-sm" onclick="editPetName()">✏️</button>
+                            </div>
+                            <div class="text-sm text-gray-500">Lv.<span id="pet-level">1</span> 小猫</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 bg-orange-100 px-3 py-1 rounded-full">
+                        <span class="text-orange-500">⭐</span>
+                        <span id="pet-stars" class="text-orange-600 font-medium">50</span>
+                    </div>
+                </div>
+                <!-- 经验条 -->
+                <div class="mt-3">
+                    <div class="flex justify-between text-xs text-gray-500 mb-1">
+                        <span>经验值</span>
+                        <span id="pet-exp-text">0/100</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="pet-exp-bar" class="progress-fill bg-gradient-to-r from-orange-400 to-orange-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 房间场景 -->
+            <div class="px-4">
+                <div class="room-scene h-80 relative" onclick="interactWithPet(event)">
+                    <!-- 地板 -->
+                    <div class="room-floor"></div>
+                    
+                    <!-- 窗户 -->
+                    <div class="window">
+                        <div class="absolute top-2 right-2 text-lg">☁️</div>
+                        <div class="absolute bottom-2 left-2 text-sm">🌤️</div>
+                    </div>
+                    
+                    <!-- 窗帘 -->
+                    <div class="absolute top-[12%] left-[20%] w-10 h-24 bg-pink-200 rounded-b-lg opacity-80"></div>
+                    <div class="absolute top-[12%] right-[20%] w-10 h-24 bg-pink-200 rounded-b-lg opacity-80"></div>
+                    
+                    <!-- 沙发 -->
+                    <div class="absolute bottom-[25%] left-[8%] w-24 h-16 bg-blue-400 rounded-lg">
+                        <div class="absolute -top-3 left-0 right-0 h-6 bg-blue-500 rounded-t-lg"></div>
+                        <div class="absolute top-2 left-2 w-6 h-6 bg-orange-300 rounded-full"></div>
+                        <div class="absolute top-2 right-2 w-6 h-6 bg-purple-300 rounded-full"></div>
+                    </div>
+                    
+                    <!-- 书架 -->
+                    <div class="absolute bottom-[25%] right-[8%] w-20 h-28 bg-amber-700 rounded">
+                        <div class="absolute top-2 left-1 right-1 h-1 bg-amber-800"></div>
+                        <div class="absolute top-[34%] left-1 right-1 h-1 bg-amber-800"></div>
+                        <div class="absolute top-[68%] left-1 right-1 h-1 bg-amber-800"></div>
+                        <div class="absolute top-4 left-2 w-3 h-5 bg-red-400 rounded-sm"></div>
+                        <div class="absolute top-4 left-6 w-3 h-5 bg-blue-400 rounded-sm"></div>
+                        <div class="absolute top-4 left-10 w-3 h-5 bg-green-400 rounded-sm"></div>
+                    </div>
+                    
+                    <!-- 地毯 -->
+                    <div class="absolute bottom-[5%] left-1/2 -translate-x-1/2 w-40 h-16 bg-orange-200 rounded-full opacity-70"></div>
+                    
+                    <!-- 宠物猫 -->
+                    <div id="pet-cat" class="absolute bottom-[8%] left-1/2 -translate-x-1/2 pet-float cursor-pointer transition-transform hover:scale-105">
+                        <div class="w-28 h-28 relative">
+                            <img src="cat.png" alt="宠物猫" class="w-full h-full object-contain drop-shadow-lg" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>🐱</text></svg>'">
+                        </div>
+                        <!-- 情绪气泡 -->
+                        <div id="emotion-bubble" class="absolute -top-8 left-1/2 -translate-x-1/2 bg-white px-3 py-1 rounded-full shadow-lg text-sm whitespace-nowrap hidden">
+                            喵~
+                        </div>
+                    </div>
+                    
+                    <!-- 毛线球 -->
+                    <div class="absolute bottom-[6%] left-[20%] w-8 h-8 bg-pink-400 rounded-full opacity-80"></div>
+                    
+                    <!-- 小老鼠玩具 -->
+                    <div class="absolute bottom-[6%] right-[22%] text-lg">🐭</div>
+                </div>
+            </div>
+            
+            <!-- 属性状态 -->
+            <div class="px-4 mt-4">
+                <div class="card">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="font-medium">宠物状态</div>
+                        <span id="pet-status-text" class="text-sm text-green-600">状态良好</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-gray-600">饱食度</span>
+                                <span id="pet-feed-text" class="text-gray-800">80%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div id="pet-feed-bar" class="progress-fill bg-green-500" style="width: 80%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-gray-600">清洁度</span>
+                                <span id="pet-clean-text" class="text-gray-800">80%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div id="pet-clean-bar" class="progress-fill bg-blue-500" style="width: 80%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-gray-600">快乐度</span>
+                                <span id="pet-play-text" class="text-gray-800">80%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div id="pet-play-bar" class="progress-fill bg-pink-500" style="width: 80%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 操作按钮 -->
+            <div class="px-4 mt-4 mb-6">
+                <div class="grid grid-cols-3 gap-3">
+                    <button class="btn-primary py-4 flex flex-col items-center gap-1" onclick="carePet('feed')" id="btn-feed">
+                        <span class="text-2xl">🍖</span>
+                        <span class="text-sm">喂食</span>
+                        <span class="text-xs opacity-80">-5⭐ +10</span>
+                    </button>
+                    <button class="btn-primary py-4 flex flex-col items-center gap-1" style="background: linear-gradient(135deg, #5B9BD5 0%, #4A90E2 100%); box-shadow: 0 4px 12px rgba(91, 155, 213, 0.3);" onclick="carePet('clean')" id="btn-clean">
+                        <span class="text-2xl">🛁</span>
+                        <span class="text-sm">清洁</span>
+                        <span class="text-xs opacity-80">-3⭐ +8</span>
+                    </button>
+                    <button class="btn-primary py-4 flex flex-col items-center gap-1" style="background: linear-gradient(135deg, #E879A9 0%, #D64F8F 100%); box-shadow: 0 4px 12px rgba(232, 121, 169, 0.3);" onclick="carePet('play')" id="btn-play">
+                        <span class="text-2xl">🎾</span>
+                        <span class="text-sm">玩耍</span>
+                        <span class="text-xs opacity-80">-4⭐ +12</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 数据页面 -->
+        <div id="page-stats" class="page">
+            <!-- 顶部 -->
+            <div class="px-4 pt-12 pb-4">
+                <div class="text-xl font-medium text-gray-800">专注数据</div>
+            </div>
+            
+            <!-- 时间维度切换 -->
+            <div class="px-4 mb-4">
+                <div class="flex bg-gray-100 rounded-xl p-1">
+                    <button class="time-tab flex-1 py-2 text-sm rounded-lg bg-white text-gray-800 shadow-sm font-medium" data-period="day" onclick="switchPeriod('day')">日</button>
+                    <button class="time-tab flex-1 py-2 text-sm rounded-lg text-gray-500" data-period="week" onclick="switchPeriod('week')">周</button>
+                    <button class="time-tab flex-1 py-2 text-sm rounded-lg text-gray-500" data-period="month" onclick="switchPeriod('month')">月</button>
+                </div>
+            </div>
+            
+            <!-- 核心数据卡片 -->
+            <div class="px-4">
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="card text-center">
+                        <div class="text-3xl font-light text-gray-800" id="stat-count">0</div>
+                        <div class="text-xs text-gray-500 mt-1">专注次数</div>
+                    </div>
+                    <div class="card text-center">
+                        <div class="text-3xl font-light text-gray-800" id="stat-hours">0</div>
+                        <div class="text-xs text-gray-500 mt-1">总小时</div>
+                    </div>
+                    <div class="card text-center">
+                        <div class="text-3xl font-light text-gray-800" id="stat-avg">0</div>
+                        <div class="text-xs text-gray-500 mt-1">平均分钟</div>
+                    </div>
+                    <div class="card text-center">
+                        <div class="text-3xl font-light text-gray-800" id="stat-streak">1</div>
+                        <div class="text-xs text-gray-500 mt-1">连续天数</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 趋势图 -->
+            <div class="px-4 mb-4">
+                <div class="card">
+                    <div class="font-medium mb-3">专注趋势</div>
+                    <div id="trend-chart" class="chart-container"></div>
+                </div>
+            </div>
+            
+            <!-- 任务分布 -->
+            <div class="px-4 mb-4">
+                <div class="card">
+                    <div class="font-medium mb-3">任务分布</div>
+                    <div id="pie-chart" class="chart-container"></div>
+                </div>
+            </div>
+            
+            <!-- 排行榜入口 -->
+            <div class="px-4 mb-4">
+                <div class="card">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">🏆</span>
+                            <div>
+                                <div class="font-medium">排行榜</div>
+                                <div class="text-xs text-gray-500">查看你的排名</div>
+                            </div>
+                        </div>
+                        <button class="text-orange-500 text-sm" onclick="showToast('排行榜功能开发中')">查看 →</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 成就徽章 -->
+            <div class="px-4 mb-6">
+                <div class="card">
+                    <div class="font-medium mb-3">成就徽章</div>
+                    <div class="flex gap-4 overflow-x-auto pb-2">
+                        <div class="flex flex-col items-center min-w-[60px]">
+                            <div class="w-14 h-14 rounded-full bg-orange-100 flex items-center justify-center text-2xl">🌱</div>
+                            <span class="text-xs text-gray-600 mt-1">初学者</span>
+                        </div>
+                        <div class="flex flex-col items-center min-w-[60px] opacity-40">
+                            <div class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center text-2xl">✨</div>
+                            <span class="text-xs text-gray-500 mt-1">专注新手</span>
+                        </div>
+                        <div class="flex flex-col items-center min-w-[60px] opacity-40">
+                            <div class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center text-2xl">🌟</div>
+                            <span class="text-xs text-gray-500 mt-1">专注学者</span>
+                        </div>
+                        <div class="flex flex-col items-center min-w-[60px] opacity-40">
+                            <div class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center text-2xl">⭐</div>
+                            <span class="text-xs text-gray-500 mt-1">专注达人</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 我的页面 -->
+        <div id="page-profile" class="page">
+            <!-- 顶部个人信息 -->
+            <div class="px-4 pt-12 pb-6">
+                <div class="card bg-gradient-to-br from-orange-400 to-orange-500 text-white">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-3xl">
+                            😊
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl font-medium">专注者</span>
+                                <button class="text-white/70 text-sm" onclick="editNickname()">✏️</button>
+                            </div>
+                            <div class="text-orange-100 text-sm">注册于 2026年6月</div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between pt-4 border-t border-orange-300/30">
+                        <div class="text-center">
+                            <div class="text-2xl font-light" id="profile-total-hours">0</div>
+                            <div class="text-orange-100 text-xs">总小时</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-light" id="profile-total-sessions">0</div>
+                            <div class="text-orange-100 text-xs">专注次数</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-light" id="profile-days">1</div>
+                            <div class="text-orange-100 text-xs">使用天数</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 设置列表 -->
+            <div class="px-4 space-y-3">
+                <!-- 偏好设置 -->
+                <div class="card">
+                    <div class="font-medium mb-4">偏好设置</div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">🔔</span>
+                                <span>提示音效</span>
+                            </div>
+                            <div class="toggle-switch active" onclick="toggleSwitch(this, 'sound')"></div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">🌙</span>
+                                <span>深色模式</span>
+                            </div>
+                            <div class="toggle-switch" onclick="toggleSwitch(this, 'dark')"></div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">🔔</span>
+                                <span>每日提醒</span>
+                            </div>
+                            <div class="toggle-switch" onclick="toggleSwitch(this, 'reminder')"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 数据管理 -->
+                <div class="card">
+                    <div class="font-medium mb-4">数据管理</div>
+                    <div class="space-y-3">
+                        <button class="w-full flex items-center justify-between py-2" onclick="showToast('导出功能开发中')">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">📥</span>
+                                <span>导出数据</span>
+                            </div>
+                            <span class="text-gray-400">→</span>
+                        </button>
+                        <button class="w-full flex items-center justify-between py-2" onclick="showToast('同步功能开发中')">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">🔄</span>
+                                <span>手动同步</span>
+                            </div>
+                            <span class="text-gray-400">→</span>
+                        </button>
+                        <button class="w-full flex items-center justify-between py-2" onclick="clearCache()">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">🗑️</span>
+                                <span>清除缓存</span>
+                            </div>
+                            <span class="text-gray-400">→</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 关于 -->
+                <div class="card">
+                    <div class="font-medium mb-4">关于</div>
+                    <div class="space-y-3">
+                        <button class="w-full flex items-center justify-between py-2" onclick="showToast('使用指南开发中')">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">📖</span>
+                                <span>使用指南</span>
+                            </div>
+                            <span class="text-gray-400">→</span>
+                        </button>
+                        <button class="w-full flex items-center justify-between py-2" onclick="showToast('反馈功能开发中')">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">💬</span>
+                                <span>反馈建议</span>
+                            </div>
+                            <span class="text-gray-400">→</span>
+                        </button>
+                        <button class="w-full flex items-center justify-between py-2" onclick="showAbout()">
+                            <div class="flex items-center gap-3">
+                                <span class="text-xl">ℹ️</span>
+                                <span>关于我们</span>
+                            </div>
+                            <span class="text-gray-400">→</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 退出登录 -->
+                <button class="w-full py-4 text-red-500 font-medium bg-white rounded-xl shadow-sm" onclick="confirmLogout()">
+                    退出登录
+                </button>
+                
+                <div class="text-center text-xs text-gray-400 py-4">
+                    再陪它一会儿 v1.0.0
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- TabBar -->
+    <div class="tab-bar">
+        <div class="tab-item active" data-page="home" onclick="switchTab('home')">
+            <span class="tab-icon">🏠</span>
+            <span class="tab-text">首页</span>
+        </div>
+        <div class="tab-item" data-page="focus" onclick="switchTab('focus')">
+            <span class="tab-icon">⏱️</span>
+            <span class="tab-text">专注</span>
+        </div>
+        <div class="tab-item" data-page="pet" onclick="switchTab('pet')">
+            <span class="tab-icon">🐱</span>
+            <span class="tab-text">宠物</span>
+        </div>
+        <div class="tab-item" data-page="stats" onclick="switchTab('stats')">
+            <span class="tab-icon">📊</span>
+            <span class="tab-text">数据</span>
+        </div>
+        <div class="tab-item" data-page="profile" onclick="switchTab('profile')">
+            <span class="tab-icon">👤</span>
+            <span class="tab-text">我的</span>
+        </div>
+    </div>
+    
+    <!-- 弹窗：添加任务 -->
+    <div class="modal-overlay" id="modal-add-task">
+        <div class="modal-content">
+            <div class="text-lg font-medium mb-4">新建任务</div>
+            <input type="text" id="new-task-name" placeholder="输入任务名称" class="w-full border border-gray-200 rounded-xl px-4 py-3 mb-4 focus:outline-none focus:border-orange-400">
+            <div class="flex gap-3">
+                <button class="flex-1 py-3 rounded-xl border border-gray-200 text-gray-600" onclick="hideModal('modal-add-task')">取消</button>
+                <button class="flex-1 py-3 rounded-xl bg-orange-400 text-white" onclick="addTask()">确定</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 弹窗：确认放弃 -->
+    <div class="modal-overlay" id="modal-confirm-stop">
+        <div class="modal-content">
+            <div class="text-lg font-medium mb-2">确定要放弃吗？</div>
+            <div class="text-sm text-gray-500 mb-4">已专注 <span id="confirm-stop-time">0</span> 分钟，放弃将不会获得星星</div>
+            <div class="flex gap-3">
+                <button class="flex-1 py-3 rounded-xl border border-gray-200 text-gray-600" onclick="hideModal('modal-confirm-stop')">继续专注</button>
+                <button class="flex-1 py-3 rounded-xl bg-red-400 text-white" onclick="stopTimer()">放弃</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 弹窗：编辑宠物名 -->
+    <div class="modal-overlay" id="modal-edit-pet">
+        <div class="modal-content">
+            <div class="text-lg font-medium mb-4">修改宠物名字</div>
+            <input type="text" id="new-pet-name" placeholder="输入新名字" maxlength="8" class="w-full border border-gray-200 rounded-xl px-4 py-3 mb-4 focus:outline-none focus:border-orange-400">
+            <div class="flex gap-3">
+                <button class="flex-1 py-3 rounded-xl border border-gray-200 text-gray-600" onclick="hideModal('modal-edit-pet')">取消</button>
+                <button class="flex-1 py-3 rounded-xl bg-orange-400 text-white" onclick="savePetName()">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 弹窗：关于 -->
+    <div class="modal-overlay" id="modal-about">
+        <div class="modal-content text-center">
+            <div class="text-4xl mb-3">🐱</div>
+            <div class="text-lg font-medium mb-2">再陪它一会儿</div>
+            <div class="text-sm text-gray-500 mb-4">专注计时与宠物养成</div>
+            <div class="text-xs text-gray-400 mb-4">
+                一款帮助你培养专注习惯的APP<br>
+                通过专注获得星星，照顾你的虚拟宠物
+            </div>
+            <button class="w-full py-3 rounded-xl bg-orange-400 text-white" onclick="hideModal('modal-about')">知道了</button>
+        </div>
+    </div>
+    
+    <!-- Toast提示 -->
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        // ==================== 数据存储 ====================
+        const AppData = {
+            user: {
+                nickname: '专注者',
+                avatar: '😊',
+                stars: 50,
+                totalFocusSeconds: 0,
+                soundEnabled: true
+            },
+            pet: {
+                name: '团团',
+                feed: 80,
+                clean: 80,
+                play: 80,
+                level: 1,
+                exp: 0
+            },
+            tasks: [
+                { id: 1, name: '背单词', icon: '📖', isDefault: true, duration: 0 },
+                { id: 2, name: '学英语', icon: '📚', isDefault: true, duration: 0 },
+                { id: 3, name: '编程', icon: '💻', isDefault: true, duration: 0 },
+                { id: 4, name: '写论文', icon: '📝', isDefault: true, duration: 0 },
+                { id: 5, name: '学设计', icon: '🎨', isDefault: true, duration: 0 }
+            ],
+            records: [],
+            currentTask: null,
+            timer: {
+                duration: 25 * 60,
+                remaining: 25 * 60,
+                isRunning: false,
+                isPaused: false,
+                interval: null
+            }
+        };
+        
+        // ==================== 页面切换 ====================
+        function switchTab(page) {
+            // 更新TabBar
+            document.querySelectorAll('.tab-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.page === page) {
+                    item.classList.add('active');
+                }
+            });
+            
+            // 切换页面
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + page).classList.add('active');
+            
+            // 页面特定初始化
+            if (page === 'stats') {
+                initCharts();
+            }
+        }
+        
+        // ==================== 首页功能 ====================
+        function quickStart() {
+            switchTab('focus');
+            startTimer();
+        }
+        
+        function continueLast() {
+            if (AppData.currentTask) {
+                switchTab('focus');
+            } else {
+                showToast('没有上次记录，请先选择任务');
+            }
+        }
+        
+        function goToPet() {
+            switchTab('pet');
+        }
+        
+        function updateHomePage() {
+            // 更新星星
+            document.getElementById('home-stars').textContent = AppData.user.stars;
+            
+            // 计算今日数据
+            const today = new Date().toDateString();
+            const todayRecords = AppData.records.filter(r => new Date(r.date).toDateString() === today);
+            const todayDuration = todayRecords.reduce((sum, r) => sum + r.duration, 0);
+            const todayStars = todayRecords.reduce((sum, r) => sum + r.starsEarned, 0);
+            
+            document.getElementById('home-today-duration').textContent = Math.floor(todayDuration / 60);
+            document.getElementById('home-today-count').textContent = todayRecords.length;
+            document.getElementById('home-today-stars').textContent = todayStars;
+            
+            // 更新宠物状态
+            document.getElementById('home-feed-bar').style.width = AppData.pet.feed + '%';
+            document.getElementById('home-feed-text').textContent = AppData.pet.feed + '%';
+            document.getElementById('home-clean-bar').style.width = AppData.pet.clean + '%';
+            document.getElementById('home-clean-text').textContent = AppData.pet.clean + '%';
+            document.getElementById('home-play-bar').style.width = AppData.pet.play + '%';
+            document.getElementById('home-play-text').textContent = AppData.pet.play + '%';
+            
+            // 更新宠物情绪
+            const avg = (AppData.pet.feed + AppData.pet.clean + AppData.pet.play) / 3;
+            const emotion = avg > 70 ? '😊' : avg > 40 ? '😐' : '😢';
+            document.getElementById('pet-emotion').textContent = emotion;
+            
+            // 警告提示
+            const warning = document.getElementById('pet-warning');
+            if (AppData.pet.feed < 30 || AppData.pet.clean < 30 || AppData.pet.play < 30) {
+                warning.classList.remove('hidden');
+            } else {
+                warning.classList.add('hidden');
+            }
+            
+            // 更新最近任务
+            updateRecentTasks();
+        }
+        
+        function updateRecentTasks() {
+            const container = document.getElementById('recent-tasks');
+            const recentTasks = AppData.tasks.slice(0, 3);
+            
+            container.innerHTML = recentTasks.map(task => `
+                <div class="flex items-center justify-between p-3 bg-white rounded-xl shadow-sm" onclick="selectTask(${task.id})">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl">${task.icon}</span>
+                        <span class="text-gray-800">${task.name}</span>
+                    </div>
+                    <button class="text-orange-500 text-sm px-3 py-1 bg-orange-50 rounded-full">开始</button>
+                </div>
+            `).join('');
+        }
+        
+        // ==================== 专注页面功能 ====================
+        function initFocusPage() {
+            // 初始化任务选择
+            const select = document.getElementById('task-select');
+            select.innerHTML = '<option value="">📋 选择任务...</option>' +
+                AppData.tasks.map(t => `<option value="${t.id}">${t.icon} ${t.name}</option>`).join('');
+            
+            // 初始化任务列表
+            updateTaskList();
+        }
+        
+        function updateTaskList() {
+            const container = document.getElementById('task-list');
+            container.innerHTML = AppData.tasks.map(task => `
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg ${AppData.currentTask?.id === task.id ? 'ring-2 ring-orange-400' : ''}" onclick="selectTask(${task.id})">
+                    <div class="flex items-center gap-3">
+                        <span class="text-lg">${task.icon}</span>
+                        <div>
+                            <div class="text-sm font-medium">${task.name}</div>
+                            <div class="text-xs text-gray-500">${formatDuration(task.duration)}</div>
+                        </div>
+                    </div>
+                    ${!task.isDefault ? `<button class="text-gray-400 text-sm" onclick="event.stopPropagation(); deleteTask(${task.id})">🗑️</button>` : ''}
+                </div>
+            `).join('');
+        }
+        
+        function selectTask(taskId) {
+            AppData.currentTask = AppData.tasks.find(t => t.id === taskId);
+            document.getElementById('task-select').value = taskId;
+            updateTaskList();
+            showToast(`已选择: ${AppData.currentTask.name}`);
+        }
+        
+        function setDuration(minutes) {
+            if (AppData.timer.isRunning) return;
+            
+            AppData.timer.duration = minutes * 60;
+            AppData.timer.remaining = minutes * 60;
+            updateTimerDisplay();
+            
+            // 更新按钮样式
+            document.querySelectorAll('.time-preset').forEach(btn => {
+                btn.classList.remove('border-2', 'border-orange-400', 'bg-orange-50', 'text-orange-600', 'font-medium');
+                btn.classList.add('border', 'border-gray-200');
+                if (parseInt(btn.dataset.time) === minutes) {
+                    btn.classList.remove('border', 'border-gray-200');
+                    btn.classList.add('border-2', 'border-orange-400', 'bg-orange-50', 'text-orange-600', 'font-medium');
+                }
+            });
+        }
+        
+        function updateTimerDisplay() {
+            const minutes = Math.floor(AppData.timer.remaining / 60);
+            const seconds = AppData.timer.remaining % 60;
+            document.getElementById('timer-display').textContent = 
+                String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+            
+            // 更新进度环
+            const circumference = 2 * Math.PI * 130;
+            const progress = (AppData.timer.duration - AppData.timer.remaining) / AppData.timer.duration;
+            const offset = circumference - progress * circumference;
+            document.getElementById('progress-circle').style.strokeDashoffset = offset;
+        }
+        
+        function startTimer() {
+            if (!AppData.currentTask) {
+                showToast('请先选择任务');
+                return;
+            }
+            
+            AppData.timer.isRunning = true;
+            AppData.timer.isPaused = false;
+            
+            document.getElementById('btn-start').classList.add('hidden');
+            document.getElementById('btn-pause').classList.remove('hidden');
+            document.getElementById('btn-stop').classList.remove('hidden');
+            document.getElementById('timer-status').textContent = '专注中...';
+            document.getElementById('timer-status').className = 'text-orange-500 text-sm mt-2';
+            
+            AppData.timer.interval = setInterval(() => {
+                if (AppData.timer.remaining > 0) {
+                    AppData.timer.remaining--;
+                    updateTimerDisplay();
+                } else {
+                    completeFocus();
+                }
+            }, 1000);
+        }
+        
+        function pauseTimer() {
+            AppData.timer.isPaused = true;
+            clearInterval(AppData.timer.interval);
+            
+            document.getElementById('btn-pause').classList.add('hidden');
+            document.getElementById('btn-resume').classList.remove('hidden');
+            document.getElementById('timer-status').textContent = '已暂停';
+            document.getElementById('timer-status').className = 'text-yellow-500 text-sm mt-2';
+        }
+        
+        function resumeTimer() {
+            AppData.timer.isPaused = false;
+            
+            document.getElementById('btn-resume').classList.add('hidden');
+            document.getElementById('btn-pause').classList.remove('hidden');
+            document.getElementById('timer-status').textContent = '专注中...';
+            document.getElementById('timer-status').className = 'text-orange-500 text-sm mt-2';
+            
+            AppData.timer.interval = setInterval(() => {
+                if (AppData.timer.remaining > 0) {
+                    AppData.timer.remaining--;
+                    updateTimerDisplay();
+                } else {
+                    completeFocus();
+                }
+            }, 1000);
+        }
+        
+        function confirmStop() {
+            const focusedMinutes = Math.floor((AppData.timer.duration - AppData.timer.remaining) / 60);
+            document.getElementById('confirm-stop-time').textContent = focusedMinutes;
+            showModal('modal-confirm-stop');
+        }
+        
+        function stopTimer() {
+            clearInterval(AppData.timer.interval);
+            hideModal('modal-confirm-stop');
+            
+            AppData.timer.isRunning = false;
+            AppData.timer.isPaused = false;
+            AppData.timer.remaining = AppData.timer.duration;
+            
+            document.getElementById('btn-pause').classList.add('hidden');
+            document.getElementById('btn-resume').classList.add('hidden');
+            document.getElementById('btn-stop').classList.add('hidden');
+            document.getElementById('btn-start').classList.remove('hidden');
+            document.getElementById('timer-status').textContent = '准备开始';
+            document.getElementById('timer-status').className = 'text-gray-400 text-sm mt-2';
+            
+            updateTimerDisplay();
+            showToast('已放弃专注');
+        }
+        
+        function completeFocus() {
+            clearInterval(AppData.timer.interval);
+            
+            const duration = AppData.timer.duration - AppData.timer.remaining;
+            const starsEarned = Math.floor(duration / 1800);
+            
+            // 保存记录
+            AppData.records.push({
+                task: AppData.currentTask.name,
+                taskId: AppData.currentTask.id,
+                duration: duration,
+                starsEarned: starsEarned,
+                date: new Date().toISOString()
+            });
+            
+            // 更新数据
+            AppData.user.stars += starsEarned;
+            AppData.user.totalFocusSeconds += duration;
+            AppData.currentTask.duration += duration;
+            
+            // 重置计时器
+            AppData.timer.isRunning = false;
+            AppData.timer.isPaused = false;
+            AppData.timer.remaining = AppData.timer.duration;
+            
+            document.getElementById('btn-pause').classList.add('hidden');
+            document.getElementById('btn-resume').classList.add('hidden');
+            document.getElementById('btn-stop').classList.add('hidden');
+            document.getElementById('btn-start').classList.remove('hidden');
+            document.getElementById('timer-status').textContent = '准备开始';
+            document.getElementById('timer-status').className = 'text-gray-400 text-sm mt-2';
+            
+            updateTimerDisplay();
+            updateHomePage();
+            
+            // 显示完成提示
+            if (starsEarned > 0) {
+                showToast(`🎉 专注完成！获得 ${starsEarned} 颗星星`);
+            } else {
+                showToast('专注完成！不足30分钟，暂无星星奖励');
+            }
+        }
+        
+        function showAddTaskModal() {
+            document.getElementById('new-task-name').value = '';
+            showModal('modal-add-task');
+        }
+        
+        function addTask() {
+            const name = document.getElementById('new-task-name').value.trim();
+            if (!name) {
+                showToast('请输入任务名称');
+                return;
+            }
+            
+            const newTask = {
+                id: Date.now(),
+                name: name,
+                icon: '📋',
+                isDefault: false,
+                duration: 0
+            };
+            
+            AppData.tasks.push(newTask);
+            updateTaskList();
+            initFocusPage();
+            hideModal('modal-add-task');
+            showToast('任务创建成功');
+        }
+        
+        function deleteTask(taskId) {
+            if (confirm('确定要删除这个任务吗？')) {
+                AppData.tasks = AppData.tasks.filter(t => t.id !== taskId);
+                updateTaskList();
+                initFocusPage();
+                showToast('任务已删除');
+            }
+        }
+        
+        // ==================== 宠物页面功能 ====================
+        function updatePetPage() {
+            document.getElementById('pet-name').textContent = AppData.pet.name;
+            document.getElementById('pet-level').textContent = AppData.pet.level;
+            document.getElementById('pet-stars').textContent = AppData.user.stars;
+            
+            // 经验条
+            const expPercent = (AppData.pet.exp % 100);
+            document.getElementById('pet-exp-bar').style.width = expPercent + '%';
+            document.getElementById('pet-exp-text').textContent = `${AppData.pet.exp}/100`;
+            
+            // 属性条
+            document.getElementById('pet-feed-bar').style.width = AppData.pet.feed + '%';
+            document.getElementById('pet-feed-text').textContent = AppData.pet.feed + '%';
+            document.getElementById('pet-clean-bar').style.width = AppData.pet.clean + '%';
+            document.getElementById('pet-clean-text').textContent = AppData.pet.clean + '%';
+            document.getElementById('pet-play-bar').style.width = AppData.pet.play + '%';
+            document.getElementById('pet-play-text').textContent = AppData.pet.play + '%';
+            
+            // 状态文字
+            const avg = (AppData.pet.feed + AppData.pet.clean + AppData.pet.play) / 3;
+            const statusText = avg > 70 ? '状态良好' : avg > 40 ? '需要关注' : '急需照顾';
+            const statusColor = avg > 70 ? 'text-green-600' : avg > 40 ? 'text-yellow-600' : 'text-red-600';
+            const statusEl = document.getElementById('pet-status-text');
+            statusEl.textContent = statusText;
+            statusEl.className = 'text-sm ' + statusColor;
+            
+            // 更新按钮状态
+            updateCareButtons();
+        }
+        
+        function updateCareButtons() {
+            const btnFeed = document.getElementById('btn-feed');
+            const btnClean = document.getElementById('btn-clean');
+            const btnPlay = document.getElementById('btn-play');
+            
+            btnFeed.disabled = AppData.user.stars < 5 || AppData.pet.feed >= 100;
+            btnClean.disabled = AppData.user.stars < 3 || AppData.pet.clean >= 100;
+            btnPlay.disabled = AppData.user.stars < 4 || AppData.pet.play >= 100;
+            
+            [btnFeed, btnClean, btnPlay].forEach(btn => {
+                if (btn.disabled) {
+                    btn.style.opacity = '0.5';
+                    btn.style.cursor = 'not-allowed';
+                } else {
+                    btn.style.opacity = '1';
+                    btn.style.cursor = 'pointer';
+                }
+            });
+        }
+        
+        function carePet(action) {
+            const costs = { feed: 5, clean: 3, play: 4 };
+            const gains = { feed: 10, clean: 8, play: 12 };
+            
+            if (AppData.user.stars < costs[action]) {
+                showToast('星星不足！');
+                return;
+            }
+            
+            AppData.user.stars -= costs[action];
+            AppData.pet[action] = Math.min(100, AppData.pet[action] + gains[action]);
+            AppData.pet.exp += 5;
+            
+            if (AppData.pet.exp >= 100) {
+                AppData.pet.level++;
+                AppData.pet.exp = 0;
+                showToast(`🎉 团团升级到 Lv.${AppData.pet.level}！`);
+            }
+            
+            updatePetPage();
+            updateHomePage();
+            showToast('照顾成功！');
+        }
+        
+        function interactWithPet(event) {
+            // 创建爱心粒子
+            const heart = document.createElement('div');
+            heart.className = 'heart-particle';
+            heart.textContent = '❤️';
+            heart.style.left = event.offsetX + 'px';
+            heart.style.top = event.offsetY + 'px';
+            heart.style.fontSize = '20px';
+            event.currentTarget.appendChild(heart);
+            
+            setTimeout(() => heart.remove(), 1200);
+            
+            // 显示情绪气泡
+            const bubble = document.getElementById('emotion-bubble');
+            const messages = ['喵~', '咕噜咕噜', '蹭蹭', '好开心！'];
+            bubble.textContent = messages[Math.floor(Math.random() * messages.length)];
+            bubble.classList.remove('hidden');
+            setTimeout(() => bubble.classList.add('hidden'), 2000);
+        }
+        
+        function editPetName() {
+            document.getElementById('new-pet-name').value = AppData.pet.name;
+            showModal('modal-edit-pet');
+        }
+        
+        function savePetName() {
+            const name = document.getElementById('new-pet-name').value.trim();
+            if (name) {
+                AppData.pet.name = name;
+                updatePetPage();
+                hideModal('modal-edit-pet');
+                showToast('名字修改成功');
+            }
+        }
+        
+        // ==================== 数据页面功能 ====================
+        let trendChart = null;
+        let pieChart = null;
+        
+        function initCharts() {
+            if (trendChart) trendChart.dispose();
+            if (pieChart) pieChart.dispose();
+            
+            // 趋势图
+            trendChart = echarts.init(document.getElementById('trend-chart'));
+            const dates = [];
+            const data = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                dates.push((d.getMonth() + 1) + '/' + d.getDate());
+                data.push(Math.floor(Math.random() * 120) + 30);
+            }
+            
+            trendChart.setOption({
+                grid: { left: 10, right: 10, top: 10, bottom: 20 },
+                xAxis: { type: 'category', data: dates, axisLine: { show: false }, axisTick: { show: false } },
+                yAxis: { type: 'value', show: false },
+                series: [{
+                    data: data,
+                    type: 'line',
+                    smooth: true,
+                    symbol: 'none',
+                    lineStyle: { color: '#FFB347', width: 3 },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(255, 179, 71, 0.3)' },
+                            { offset: 1, color: 'rgba(255, 179, 71, 0)' }
+                        ])
+                    }
+                }]
+            });
+            
+            // 饼图
+            pieChart = echarts.init(document.getElementById('pie-chart'));
+            pieChart.setOption({
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['50%', '50%'],
+                    data: AppData.tasks.slice(0, 5).map((t, i) => ({
+                        name: t.name,
+                        value: Math.floor(Math.random() * 100) + 20
+                    })),
+                    label: { show: false },
+                    color: ['#FFB347', '#5B9BD5', '#E879A9', '#7CB342', '#9575CD']
+                }]
+            });
+            
+            // 更新统计数据
+            document.getElementById('stat-count').textContent = AppData.records.length;
+            document.getElementById('stat-hours').textContent = Math.floor(AppData.user.totalFocusSeconds / 3600);
+            document.getElementById('stat-avg').textContent = AppData.records.length > 0 
+                ? Math.floor(AppData.user.totalFocusSeconds / AppData.records.length / 60) 
+                : 0;
+        }
+        
+        function switchPeriod(period) {
+            document.querySelectorAll('.time-tab').forEach(tab => {
+                tab.classList.remove('bg-white', 'text-gray-800', 'shadow-sm', 'font-medium');
+                tab.classList.add('text-gray-500');
+                if (tab.dataset.period === period) {
+                    tab.classList.add('bg-white', 'text-gray-800', 'shadow-sm', 'font-medium');
+                    tab.classList.remove('text-gray-500');
+                }
+            });
+        }
+        
+        // ==================== 我的页面功能 ====================
+        function updateProfilePage() {
+            document.getElementById('profile-total-hours').textContent = Math.floor(AppData.user.totalFocusSeconds / 3600);
+            document.getElementById('profile-total-sessions').textContent = AppData.records.length;
+        }
+        
+        function toggleSwitch(el, type) {
+            el.classList.toggle('active');
+            const isActive = el.classList.contains('active');
+            
+            if (type === 'sound') {
+                AppData.user.soundEnabled = isActive;
+            }
+            
+            showToast(`${type === 'sound' ? '音效' : type === 'dark' ? '深色模式' : '每日提醒'}已${isActive ? '开启' : '关闭'}`);
+        }
+        
+        function clearCache() {
+            if (confirm('确定要清除缓存吗？本地数据将被重置')) {
+                showToast('缓存已清除');
+            }
+        }
+        
+        function confirmLogout() {
+            if (confirm('确定要退出登录吗？')) {
+                showToast('已退出登录');
+            }
+        }
+        
+        function showAbout() {
+            showModal('modal-about');
+        }
+        
+        function editNickname() {
+            const name = prompt('请输入新昵称', AppData.user.nickname);
+            if (name && name.trim()) {
+                AppData.user.nickname = name.trim();
+                updateHomePage();
+                showToast('昵称修改成功');
+            }
+        }
+        
+        // ==================== 通用功能 ====================
+        function showModal(id) {
+            document.getElementById(id).classList.add('show');
+        }
+        
+        function hideModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+        
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+        
+        function formatDuration(seconds) {
+            if (seconds < 60) return seconds + '秒';
+            if (seconds < 3600) return Math.floor(seconds / 60) + '分钟';
+            return Math.floor(seconds / 3600) + '小时' + Math.floor((seconds % 3600) / 60) + '分钟';
+        }
+        
+        // ==================== 初始化 ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            updateHomePage();
+            initFocusPage();
+            updatePetPage();
+            updateProfilePage();
+            
+            // 点击遮罩关闭弹窗
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.classList.remove('show');
+                    }
+                });
+            });
+            
+            // 宠物属性自动衰减（每5分钟）
+            setInterval(() => {
+                if (!AppData.timer.isRunning) {
+                    AppData.pet.feed = Math.max(0, AppData.pet.feed - 2);
+                    AppData.pet.clean = Math.max(0, AppData.pet.clean - 2);
+                    AppData.pet.play = Math.max(0, AppData.pet.play - 2);
+                    updatePetPage();
+                    updateHomePage();
+                }
+            }, 300000); // 5分钟
+        });
+    </script>
+</body>
+</html>

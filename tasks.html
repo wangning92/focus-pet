@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选择任务 - 再陪它一会儿</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #FFF5E6 0%, #FFE8D6 100%);
+            padding: 20px;
+        }
+
+        /* 头部 */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            padding-top: 10px;
+        }
+
+        .back-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            transform: scale(1.1);
+            background: #FFD3B6;
+        }
+
+        .title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #5C4033;
+        }
+
+        .placeholder {
+            width: 40px;
+        }
+
+        /* 任务列表 */
+        .task-list {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .task-item:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+            background: #FFF;
+        }
+
+        .task-item.selected {
+            background: linear-gradient(145deg, #FFF8E7, #FFE4C4);
+            border: 2px solid #FFB347;
+        }
+
+        .task-icon {
+            font-size: 32px;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(145deg, #FFE4C4, #FFD4A3);
+            border-radius: 14px;
+        }
+
+        .task-info {
+            flex: 1;
+        }
+
+        .task-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #5C4033;
+            margin-bottom: 4px;
+        }
+
+        .task-duration {
+            font-size: 12px;
+            color: #8B7355;
+        }
+
+        .task-arrow {
+            font-size: 20px;
+            color: #B8A090;
+        }
+
+        /* 自定义任务 */
+        .add-task-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.6);
+            border: 2px dashed #FFB347;
+            border-radius: 16px;
+            color: #E65100;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 8px;
+        }
+
+        .add-task-btn:hover {
+            background: rgba(255, 179, 71, 0.1);
+            border-color: #E65100;
+        }
+
+        /* 删除按钮 */
+        .delete-btn {
+            width: 40px;
+            height: 40px;
+            background: #FF6B6B;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .delete-btn:hover {
+            background: #FF5252;
+            transform: scale(1.1);
+        }
+
+        /* 弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: #FFF;
+            border-radius: 24px;
+            padding: 28px;
+            width: 100%;
+            max-width: 360px;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.show .modal {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #5C4033;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #FFE4C4;
+            border-radius: 14px;
+            font-size: 16px;
+            outline: none;
+            margin-bottom: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .modal-input:focus {
+            border-color: #FFB347;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn-cancel {
+            background: #F0E0D0;
+            color: #5C4033;
+        }
+
+        .modal-btn-confirm {
+            background: linear-gradient(145deg, #FFB347, #FF9500);
+            color: white;
+        }
+
+        .modal-btn:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="back-btn" onclick="history.back()">←</button>
+        <h1 class="title">选择今日专注任务</h1>
+        <div class="placeholder"></div>
+    </div>
+
+    <div class="task-list" id="taskList"></div>
+
+    <button class="add-task-btn" id="addTaskBtn">
+        <span>+</span>
+        <span>自定义任务</span>
+    </button>
+
+    <!-- 添加任务弹窗 -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal">
+            <h3 class="modal-title">添加新任务</h3>
+            <input type="text" class="modal-input" id="newTaskInput" placeholder="输入任务名称（如：学高数）" maxlength="10">
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" id="cancelAdd">取消</button>
+                <button class="modal-btn modal-btn-confirm" id="confirmAdd">添加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal">
+            <h3 class="modal-title">确认删除</h3>
+            <p style="text-align:center;color:#8B7355;margin-bottom:20px;">确定要删除任务「<span id="deleteTaskName"></span>」吗？</p>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" id="cancelDelete">取消</button>
+                <button class="modal-btn modal-btn-confirm" id="confirmDelete" style="background:linear-gradient(145deg,#FF6B6B,#FF5252);">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 默认任务
+        const DEFAULT_TASKS = [
+            { id: 'word', name: '背单词', icon: '📖', duration: 0, isDefault: true },
+            { id: 'english', name: '学英语', icon: '📚', duration: 0, isDefault: true },
+            { id: 'code', name: '编程', icon: '💻', duration: 0, isDefault: true },
+            { id: 'paper', name: '写论文', icon: '📝', duration: 0, isDefault: true },
+            { id: 'design', name: '学设计', icon: '🎨', duration: 0, isDefault: true }
+        ];
+
+        // 存储键
+        const STORAGE_KEYS = {
+            tasks: 'focusTasks',
+            taskDuration: 'taskDuration',
+            currentTask: 'currentTask'
+        };
+
+        // 获取任务列表
+        function getTasks() {
+            const saved = localStorage.getItem(STORAGE_KEYS.tasks);
+            if (saved) return JSON.parse(saved);
+            
+            // 初始化默认任务
+            localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(DEFAULT_TASKS));
+            return DEFAULT_TASKS;
+        }
+
+        // 保存任务
+        function saveTasks(tasks) {
+            localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(tasks));
+        }
+
+        // 获取任务时长
+        function getTaskDuration(taskId) {
+            const durations = JSON.parse(localStorage.getItem(STORAGE_KEYS.taskDuration) || '{}');
+            return durations[taskId] || 0;
+        }
+
+        // 格式化时长
+        function formatDuration(seconds) {
+            if (seconds < 60) return '0分钟';
+            const hours = Math.floor(seconds / 3600);
+            const mins = Math.floor((seconds % 3600) / 60);
+            if (hours > 0) return `${hours}小时${mins}分钟`;
+            return `${mins}分钟`;
+        }
+
+        // 渲染任务列表
+        function renderTasks() {
+            const list = document.getElementById('taskList');
+            const tasks = getTasks();
+            
+            list.innerHTML = tasks.map(task => {
+                const duration = getTaskDuration(task.id);
+                return `
+                    <div class="task-item" data-id="${task.id}">
+                        <div class="task-icon">${task.icon}</div>
+                        <div class="task-info">
+                            <div class="task-name">${task.name}</div>
+                            <div class="task-duration">今日专注：${formatDuration(duration)}</div>
+                        </div>
+                        <div class="task-arrow">›</div>
+                        <button class="delete-btn" data-id="${task.id}">🗑️</button>
+                    </div>`;
+            }).join('');
+
+            // 绑定点击事件
+            document.querySelectorAll('.task-item').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('delete-btn')) return;
+                    const taskId = item.dataset.id;
+                    const tasks = getTasks();
+                    const task = tasks.find(t => t.id === taskId);
+
+                    // 保存当前任务
+                    localStorage.setItem(STORAGE_KEYS.currentTask, JSON.stringify(task));
+
+                    // 返回专注页并自动开始
+                    window.location.href = 'index.html?autostart=true';
+                });
+            });
+
+            // 绑定删除事件
+            let taskToDelete = null;
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const taskId = btn.dataset.id;
+                    const tasks = getTasks();
+                    const task = tasks.find(t => t.id === taskId);
+                    if (!task) return;
+                    taskToDelete = taskId;
+                    document.getElementById('deleteTaskName').textContent = task.name;
+                    document.getElementById('deleteModal').classList.add('show');
+                });
+            });
+
+            // 删除确认
+            document.getElementById('confirmDelete').addEventListener('click', () => {
+                if (taskToDelete) {
+                    let tasks = getTasks();
+                    tasks = tasks.filter(t => t.id !== taskToDelete);
+                    saveTasks(tasks);
+                    taskToDelete = null;
+                    document.getElementById('deleteModal').classList.remove('show');
+                    renderTasks();
+                }
+            });
+
+            // 删除取消
+            document.getElementById('cancelDelete').addEventListener('click', () => {
+                taskToDelete = null;
+                document.getElementById('deleteModal').classList.remove('show');
+            });
+
+            // 点击遮罩关闭删除弹窗
+            document.getElementById('deleteModal').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('deleteModal')) {
+                    taskToDelete = null;
+                    document.getElementById('deleteModal').classList.remove('show');
+                }
+            });
+        }
+
+        // 添加任务
+        document.getElementById('addTaskBtn').addEventListener('click', () => {
+            document.getElementById('addModal').classList.add('show');
+            document.getElementById('newTaskInput').focus();
+        });
+
+        document.getElementById('cancelAdd').addEventListener('click', () => {
+            document.getElementById('addModal').classList.remove('show');
+            document.getElementById('newTaskInput').value = '';
+        });
+
+        document.getElementById('confirmAdd').addEventListener('click', () => {
+            const input = document.getElementById('newTaskInput');
+            const name = input.value.trim();
+            if (!name) return;
+
+            const tasks = getTasks();
+            const newTask = {
+                id: 'custom_' + Date.now(),
+                name: name,
+                icon: '✨',
+                duration: 0,
+                isDefault: false
+            };
+
+            tasks.push(newTask);
+            saveTasks(tasks);
+            
+            document.getElementById('addModal').classList.remove('show');
+            input.value = '';
+            renderTasks();
+        });
+
+        // 点击遮罩关闭
+        document.getElementById('addModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('addModal')) {
+                document.getElementById('addModal').classList.remove('show');
+            }
+        });
+
+        // 初始化
+        renderTasks();
+    </script>
+</body>
+</html>
