@@ -206,6 +206,16 @@
             display: block;
         }
 
+        .cat-frame.image-missing::after {
+            content: "🐱";
+            display: grid;
+            place-items: center;
+            width: 100%;
+            height: 100%;
+            font-size: 112px;
+            background: #fff1df;
+        }
+
         /* 倒计时数字 */
         .timer-display {
             position: relative;
@@ -593,7 +603,8 @@
         <div class="cat-wrapper">
             <div class="cat-glow"></div>
             <div class="cat-frame">
-                <img src="cat.jpg" alt="可爱小猫" />
+                <img src="/cat-focus.png?v=1" alt="陪伴专注的橘白小猫"
+                     onerror="this.hidden=true;this.parentElement.classList.add('image-missing')" />
             </div>
         </div>
 
@@ -652,6 +663,7 @@
         </div>
     </div>
 
+    <script src="/api.js"></script>
     <script>
         // ========== LocalStorage Keys ==========
         const KEYS = {
@@ -798,6 +810,7 @@
         let interval = null;
         let completed = false;
         let currentTaskDuration = 0; // 本次专注时长（秒）
+        let backendSessionId = null;
 
         const timerText = document.getElementById('timerText');
         const timeInput = document.getElementById('timeInput');
@@ -847,7 +860,7 @@
             render();
         }
 
-        function start() {
+        async function start() {
             // 检查是否有选中的任务
             const task = getCurrentTask();
             if (!task) {
@@ -857,6 +870,16 @@
             }
 
             if (running) return;
+            try {
+                const session = await FocusPetAPI.startFocus({
+                    duration: customMinutes * 60,
+                    task_id: Number(task.id)
+                });
+                backendSessionId = session.session_id;
+            } catch (e) {
+                alert(e.message);
+                return;
+            }
             running = true;
             completed = false;
             currentTaskDuration = 0;
@@ -866,15 +889,22 @@
             interval = setInterval(tick, 1000);
         }
 
-        function pause() {
+        async function pause() {
             if (!running) return;
             running = false;
             clearInterval(interval);
             interval = null;
+            if (backendSessionId) {
+                try { await FocusPetAPI.pauseFocus(backendSessionId); } catch (e) { console.warn(e); }
+            }
         }
 
-        function reset() {
-            pause();
+        async function reset() {
+            if (running) await pause();
+            if (backendSessionId) {
+                try { await FocusPetAPI.resetFocus(backendSessionId); } catch (e) { console.warn(e); }
+            }
+            backendSessionId = null;
             remaining = customMinutes * 60;
             completed = false;
             currentTaskDuration = 0;
@@ -884,8 +914,12 @@
             render();
         }
 
-        function finish() {
-            pause();
+        async function finish() {
+            if (running) {
+                running = false;
+                clearInterval(interval);
+                interval = null;
+            }
             if (completed) return;
             completed = true;
             // 启用时间设置
@@ -896,7 +930,19 @@
             const actualDuration = currentTaskDuration > 0 ? currentTaskDuration : customMinutes * 60;
             const durationMinutes = Math.round(actualDuration / 60);
 
-            // 保存专注记录
+            let serverRecord = null;
+            if (backendSessionId) {
+                try {
+                    serverRecord = await FocusPetAPI.completeFocus(backendSessionId);
+                } catch (e) {
+                    completed = false;
+                    alert(e.message);
+                    return;
+                }
+                backendSessionId = null;
+            }
+
+            // 保存一份本地缓存，页面离线展示时仍可使用
             if (task) {
                 saveFocusRecord(task.id, task.name, actualDuration);
                 modalTaskName.textContent = `${task.icon} ${task.name}`;
@@ -906,7 +952,7 @@
             modalTaskDuration.textContent = `专注时长：${durationMinutes}分钟`;
 
             // 计算获得的星星（每30分钟获得1个星星）
-            const earnedCoins = Math.floor(durationMinutes / COINS_PER_MINUTES);
+            const earnedCoins = serverRecord ? serverRecord.stars_earned : Math.floor(durationMinutes / COINS_PER_MINUTES);
             if (earnedCoins > 0) {
                 const total = addCoins(earnedCoins);
                 modalDesc.innerHTML = `太棒了！专注任务完成<br>获得 ${earnedCoins} 个星星 ⭐，当前共 ${total} 个`;
@@ -952,7 +998,31 @@
         });
 
         // ========== 初始化 ==========
-        function init() {
+        async function init() {
+            if (!FocusPetAPI.hasToken()) {
+                location.href = `/login.html?next=${encodeURIComponent(location.pathname + location.search)}`;
+                return;
+            }
+            try {
+                const [tasks, profile] = await Promise.all([FocusPetAPI.tasks(), FocusPetAPI.profile()]);
+                const normalized = tasks.map(t => ({
+                    id: t.task_id, name: t.task_name, icon: t.icon,
+                    duration: t.total_duration, isDefault: Boolean(t.is_preset)
+                }));
+                localStorage.setItem(KEYS.tasks, JSON.stringify(normalized));
+                const selected = getCurrentTask();
+                if (!normalized.some(t => String(t.id) === String(selected && selected.id))) {
+                    localStorage.setItem(KEYS.currentTask, JSON.stringify(normalized[0] || null));
+                }
+                localStorage.setItem(KEYS.coins, String(profile.stars));
+                localStorage.setItem(KEYS.user, JSON.stringify({
+                    nickname: profile.nickname, avatar: profile.avatar_url || '🐾',
+                    totalFocusSeconds: profile.total_focus_seconds
+                }));
+            } catch (e) {
+                alert(e.message);
+                return;
+            }
             updateCoinDisplay();
             updateProfileDisplay();
             updateCurrentTaskDisplay();

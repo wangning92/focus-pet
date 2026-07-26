@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from services.db import execute_query, execute_transaction
 from utils import hash_password, verify_password
 
@@ -47,8 +49,9 @@ def register(username, password, email, nickname='专注者'):
 
     # 创建默认宠物
     execute_query(
-        "INSERT INTO pets (user_id, name, level, hunger, cleanliness, happiness, mood) VALUES (%s, '喵喵', 1, 80, 80, 80, '开心')",
-        (user_id,)
+        "INSERT INTO pets (user_id, name, level, hunger, cleanliness, happiness, mood, last_updated) "
+        "VALUES (%s, '喵喵', 1, 60, 60, 60, '平静', %s)",
+        (user_id, datetime.now())
     )
 
     # 创建5个默认任务
@@ -74,7 +77,7 @@ def login(username, password):
     :return: (success: bool, user_dict: dict or None, message: str)
     """
     user = execute_query(
-        "SELECT user_id, username, nickname, avatar_url, stars, total_focus_seconds, sound_enabled, password_hash FROM users WHERE username = %s",
+        "SELECT user_id, username, email, nickname, avatar_url, stars, total_focus_seconds, sound_enabled, password_hash FROM users WHERE username = %s",
         (username,),
         fetch_one=True
     )

@@ -17,7 +17,7 @@ def get_pet_status(user_id):
     last_updated = pet['last_updated']
     if last_updated:
         if isinstance(last_updated, str):
-            last_updated = datetime.strptime(last_updated, '%Y-%m-%d %H:%M:%S')
+            last_updated = datetime.fromisoformat(last_updated)
         elapsed = (datetime.now() - last_updated).total_seconds()
         periods = int(elapsed // 300)  # 每5分钟一个周期
         if periods > 0:

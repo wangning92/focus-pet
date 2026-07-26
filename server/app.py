@@ -4,7 +4,7 @@ import os
 # 将项目根目录加入Python路径
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 import config
 
@@ -35,13 +35,17 @@ app.register_blueprint(stats_bp, url_prefix='/api/stats')
 # ============================================================
 # 首页路由
 # ============================================================
+FRONTEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
 @app.route('/')
 def index():
-    return jsonify({
-        'name': '再陪它一会儿 API',
-        'version': '1.1.0',
-        'description': '专注计时 + 宠物养成 后端服务'
-    })
+    return send_from_directory(FRONTEND_DIR, 'index.html')
+
+
+@app.route('/<path:filename>')
+def frontend_file(filename):
+    return send_from_directory(FRONTEND_DIR, filename)
 
 
 @app.route('/api')

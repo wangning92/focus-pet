@@ -89,6 +89,15 @@ def update_profile():
     return success(message=message)
 
 
+@auth_bp.route('/profile', methods=['GET'])
+@login_required
+def get_profile():
+    user = user_service.get_user_info(g.user_id)
+    if not user:
+        return error('用户不存在', 404)
+    return success(user)
+
+
 @auth_bp.route('/avatar', methods=['POST'])
 @login_required
 def upload_avatar():

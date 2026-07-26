@@ -248,6 +248,7 @@
         <div id="topTasksList"></div>
     </div>
 
+    <script src="/api.js"></script>
     <script>
         // 存储键
         const KEYS = {
@@ -528,7 +529,24 @@
         }
 
         // 初始化
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!FocusPetAPI.hasToken()) {
+                location.href = `/login.html?next=${encodeURIComponent(location.pathname)}`;
+                return;
+            }
+            try {
+                const records = await FocusPetAPI.records();
+                localStorage.setItem(KEYS.focusRecords, JSON.stringify(records.map(r => ({
+                    task: r.task_name || '专注时光',
+                    taskId: r.task_id,
+                    duration: r.duration,
+                    date: r.start_time,
+                    timestamp: new Date(r.start_time).getTime()
+                }))));
+            } catch (e) {
+                alert(e.message);
+                return;
+            }
             pieChart = echarts.init(document.getElementById('pieChart'));
             lineChart = echarts.init(document.getElementById('lineChart'));
             

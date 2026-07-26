@@ -7,7 +7,7 @@
 | 层级 | 技术 |
 |------|------|
 | 后端框架 | Flask (Python) |
-| 数据库 | MySQL + PyMySQL |
+| 数据库 | SQLite（默认、自动初始化）/ MySQL（可选） |
 | 身份认证 | PyJWT (HS256) |
 | 前端 | HTML5 / CSS3 / JavaScript |
 | 密码加密 | BCrypt |
@@ -72,34 +72,23 @@ cd server
 pip install -r requirements.txt
 ```
 
-### 2. 初始化数据库
-
-```bash
-mysql -u root -p < db/init.sql
-```
-
-### 3. 修改配置
-
-编辑 `server/config.py`，填入你的 MySQL 连接信息：
-
-```python
-MYSQL_HOST = 'localhost'
-MYSQL_PORT = 3306
-MYSQL_USER = 'root'
-MYSQL_PASSWORD = '你的密码'
-MYSQL_DATABASE = 'focus_pet'
-```
-
-### 4. 启动后端服务
+### 2. 启动项目
 
 ```bash
 cd server
-python app.py
+python3 app.py
 ```
 
-### 5. 打开前端页面
+数据库会自动创建在 `server/db/focus_pet.sqlite3`，无需额外配置。
 
-直接用浏览器打开根目录下的 `index.html` 即可。
+### 3. 打开页面
+
+访问 <http://127.0.0.1:5000>，首次使用请先注册。不要再直接双击 HTML
+文件打开，因为前端需要通过 HTTP 调用后端。
+
+如需继续使用 MySQL，请先执行 `server/db/init.sql`，然后设置
+`DATABASE_BACKEND=mysql` 以及 `MYSQL_HOST`、`MYSQL_USER`、
+`MYSQL_PASSWORD`、`MYSQL_DATABASE` 环境变量。
 
 ## API 概览
 

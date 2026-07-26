@@ -283,6 +283,7 @@
         </div>
     </div>
 
+    <script src="/api.js"></script>
     <script>
         // 默认任务
         const DEFAULT_TASKS = [
@@ -355,7 +356,7 @@
                     if (e.target.classList.contains('delete-btn')) return;
                     const taskId = item.dataset.id;
                     const tasks = getTasks();
-                    const task = tasks.find(t => t.id === taskId);
+                    const task = tasks.find(t => String(t.id) === taskId);
 
                     // 保存当前任务
                     localStorage.setItem(STORAGE_KEYS.currentTask, JSON.stringify(task));
@@ -372,7 +373,7 @@
                     e.stopPropagation();
                     const taskId = btn.dataset.id;
                     const tasks = getTasks();
-                    const task = tasks.find(t => t.id === taskId);
+                    const task = tasks.find(t => String(t.id) === taskId);
                     if (!task) return;
                     taskToDelete = taskId;
                     document.getElementById('deleteTaskName').textContent = task.name;
@@ -381,16 +382,22 @@
             });
 
             // 删除确认
-            document.getElementById('confirmDelete').addEventListener('click', () => {
+            document.getElementById('confirmDelete').onclick = async () => {
                 if (taskToDelete) {
-                    let tasks = getTasks();
-                    tasks = tasks.filter(t => t.id !== taskToDelete);
-                    saveTasks(tasks);
+                    try {
+                        await FocusPetAPI.deleteTask(taskToDelete);
+                        let tasks = getTasks();
+                        tasks = tasks.filter(t => String(t.id) !== taskToDelete);
+                        saveTasks(tasks);
+                    } catch (e) {
+                        alert(e.message);
+                        return;
+                    }
                     taskToDelete = null;
                     document.getElementById('deleteModal').classList.remove('show');
                     renderTasks();
                 }
-            });
+            };
 
             // 删除取消
             document.getElementById('cancelDelete').addEventListener('click', () => {
@@ -418,21 +425,23 @@
             document.getElementById('newTaskInput').value = '';
         });
 
-        document.getElementById('confirmAdd').addEventListener('click', () => {
+        document.getElementById('confirmAdd').addEventListener('click', async () => {
             const input = document.getElementById('newTaskInput');
             const name = input.value.trim();
             if (!name) return;
 
+            let created;
+            try {
+                created = await FocusPetAPI.createTask({ name, icon: '✨' });
+            } catch (e) {
+                alert(e.message);
+                return;
+            }
             const tasks = getTasks();
-            const newTask = {
-                id: 'custom_' + Date.now(),
-                name: name,
-                icon: '✨',
-                duration: 0,
-                isDefault: false
-            };
-
-            tasks.push(newTask);
+            tasks.push({
+                id: created.task_id, name: created.task_name, icon: created.icon,
+                duration: created.total_duration, isDefault: Boolean(created.is_preset)
+            });
             saveTasks(tasks);
             
             document.getElementById('addModal').classList.remove('show');
@@ -448,7 +457,23 @@
         });
 
         // 初始化
-        renderTasks();
+        (async () => {
+            if (!FocusPetAPI.hasToken()) {
+                location.href = `/login.html?next=${encodeURIComponent(location.pathname)}`;
+                return;
+            }
+            try {
+                const tasks = await FocusPetAPI.tasks();
+                saveTasks(tasks.map(t => ({
+                    id: t.task_id, name: t.task_name, icon: t.icon,
+                    duration: t.total_duration, isDefault: Boolean(t.is_preset)
+                })));
+                const durations = {};
+                tasks.forEach(t => durations[t.task_id] = t.total_duration);
+                localStorage.setItem(STORAGE_KEYS.taskDuration, JSON.stringify(durations));
+                renderTasks();
+            } catch (e) { alert(e.message); }
+        })();
     </script>
 </body>
 </html>

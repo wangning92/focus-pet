@@ -441,6 +441,7 @@
         </div>
     </div>
 
+    <script src="/api.js"></script>
     <script>
         // 存储键
         const KEYS = {
@@ -525,9 +526,11 @@
             document.getElementById('nameModal').classList.remove('show');
         });
 
-        document.getElementById('confirmName').addEventListener('click', () => {
+        document.getElementById('confirmName').addEventListener('click', async () => {
             const name = document.getElementById('nameInput').value.trim();
             if (name) {
+                try { await FocusPetAPI.updateProfile({ nickname: name }); }
+                catch (e) { alert(e.message); return; }
                 const user = getUser();
                 user.nickname = name;
                 saveUser(user);
@@ -594,7 +597,31 @@
         });
 
         // 初始化
-        updateDisplay();
+        (async () => {
+            if (!FocusPetAPI.hasToken()) {
+                location.href = `/login.html?next=${encodeURIComponent(location.pathname)}`;
+                return;
+            }
+            try {
+                const [profile, summary] = await Promise.all([FocusPetAPI.profile(), FocusPetAPI.summary()]);
+                saveUser({
+                    nickname: profile.nickname,
+                    avatar: profile.avatar_url || '🐾',
+                    totalFocusSeconds: profile.total_focus_seconds
+                });
+                localStorage.setItem(KEYS.focusCoins, String(profile.stars));
+                if (summary.pet) localStorage.setItem(KEYS.petName, summary.pet.name);
+                const records = await FocusPetAPI.records();
+                localStorage.setItem(KEYS.focusRecords, JSON.stringify(records.map(r => ({
+                    task: r.task_name || '专注时光',
+                    taskId: r.task_id,
+                    duration: r.duration,
+                    date: r.start_time,
+                    timestamp: new Date(r.start_time).getTime()
+                }))));
+                updateDisplay();
+            } catch (e) { alert(e.message); }
+        })();
     </script>
 </body>
 </html>
